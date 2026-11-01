@@ -14,7 +14,10 @@ import { QueryClientContext, type QueryClient } from "@tanstack/react-query";
 import { usePathname } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSidebarRowItems } from "@/components/sidebar/display-preferences/model";
-import { filterWorkspacesByLabels } from "@/components/sidebar/sidebar-labels";
+import {
+  filterWorkspacesByLabels,
+  resolveActiveLabelFilter,
+} from "@/components/sidebar/sidebar-labels";
 import {
   filterWorkspacesByProjects,
   resolveActiveProjectFilters,
@@ -49,13 +52,11 @@ import {
   hasActiveSidebarLabelFilter,
   useSidebarViewStore,
   type SidebarGroupMode,
+  type SidebarLabelFilter,
 } from "@/stores/sidebar-view-store";
 import { resolveSidebarProjectIconTargets } from "@/utils/sidebar-project-row-model";
 import type { SidebarShortcutModel } from "@/utils/sidebar-shortcuts";
-import {
-  hasAuthoritativeWorkspaceLabelCatalog,
-  useWorkspaceLabelProjection,
-} from "@/workspace-labels";
+import { useWorkspaceLabelProjection } from "@/workspace-labels";
 import {
   buildSidebarProjection,
   buildSidebarShortcutsProjection,
@@ -67,6 +68,7 @@ const EMPTY_WORKSPACE_ENTRIES: ReadonlyMap<string, SidebarWorkspaceEntry> = new 
 const EMPTY_PLACEMENTS: SidebarWorkspacePlacement[] = [];
 const EMPTY_PROJECTS: SidebarProjectEntry[] = [];
 const EMPTY_STRINGS: readonly string[] = [];
+const EMPTY_LABEL_FILTER: SidebarLabelFilter = { labels: [] };
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
 const EMPTY_ICONS: ReadonlyMap<string, string | null> = new Map();
 const EMPTY_BADGES: ReadonlyMap<string, HostBadgeModel> = new Map();
@@ -305,6 +307,8 @@ export interface SidebarDisplayModel {
   allProjects: SidebarProjectEntry[];
   /** The project filter as it is actually being applied — see `resolveActiveProjectFilters`. */
   resolvedProjectFilters: readonly string[];
+  /** The label filter as it is actually being applied — see `resolveActiveLabelFilter`. */
+  resolvedLabelFilter: SidebarLabelFilter;
   workspaceSortSupported: boolean;
 }
 
@@ -376,6 +380,7 @@ function createSidebarModelStores(): SidebarModelStores {
     displayStore: new ExternalValueStore<SidebarDisplayModel>({
       allProjects: EMPTY_PROJECTS,
       resolvedProjectFilters: EMPTY_STRINGS,
+      resolvedLabelFilter: EMPTY_LABEL_FILTER,
       workspaceSortSupported: true,
     }),
     visualStore: new ExternalValueStore<SidebarVisualSnapshot>({
@@ -401,9 +406,13 @@ function areDisplayModelsEqual(a: SidebarDisplayModel, b: SidebarDisplayModel): 
   if (
     a.allProjects !== b.allProjects ||
     a.workspaceSortSupported !== b.workspaceSortSupported ||
-    a.resolvedProjectFilters.length !== b.resolvedProjectFilters.length
+    a.resolvedProjectFilters.length !== b.resolvedProjectFilters.length ||
+    a.resolvedLabelFilter.labels.length !== b.resolvedLabelFilter.labels.length
   ) {
     return false;
+  }
+  for (let i = 0; i < a.resolvedLabelFilter.labels.length; i += 1) {
+    if (a.resolvedLabelFilter.labels[i] !== b.resolvedLabelFilter.labels[i]) return false;
   }
   for (let i = 0; i < a.resolvedProjectFilters.length; i += 1) {
     if (a.resolvedProjectFilters[i] !== b.resolvedProjectFilters[i]) return false;
@@ -442,7 +451,6 @@ function useSidebarFilteredData(options: {
   const labelFilter = useSidebarViewStore((state) => state.labelFilter);
   const projectFilters = useSidebarViewStore((state) => state.projectFilters);
   const hostFilters = useSidebarViewStore((state) => state.hostFilters);
-  const reconcileLabelFilter = useSidebarViewStore((state) => state.reconcileLabelFilter);
   const { hosts: labelHosts } = useWorkspaceLabelProjection();
 
   const collapsedProjectKeys = useSidebarCollapsedSectionsStore(
@@ -461,13 +469,6 @@ function useSidebarFilteredData(options: {
     () => labelHosts.flatMap((host) => host.labels.map((label) => label.name)),
     [labelHosts],
   );
-  const hasAuthoritativeLabelCatalog = hasAuthoritativeWorkspaceLabelCatalog(labelHosts);
-  useEffect(() => {
-    if (!hasAuthoritativeLabelCatalog) return;
-    reconcileLabelFilter(availableLabelNames);
-  }, [availableLabelNames, hasAuthoritativeLabelCatalog, reconcileLabelFilter]);
-
-  const hasActiveLabelFilter = hasActiveSidebarLabelFilter(labelFilter);
   const hasActiveHostFilter = hostFilters.length > 0;
   const resolvedProjectFilters = useMemo(
     () =>
@@ -480,12 +481,27 @@ function useSidebarFilteredData(options: {
   const hasActiveProjectFilter = resolvedProjectFilters.length > 0;
 
   const needsEntries =
-    options.entriesEnabled || groupMode !== "project" || hasActiveLabelFilter || !showBackground;
+    options.entriesEnabled ||
+    groupMode !== "project" ||
+    hasActiveSidebarLabelFilter(labelFilter) ||
+    !showBackground;
   const workspaceEntriesByKey = useSidebarWorkspaceEntries(
     list.workspacePlacements,
     needsEntries,
     options.initialPreviousEntries,
   );
+  // Saved label keys stay in the store while another host still has to load its catalog; only
+  // keys that no loaded catalog defines and no workspace carries are ignored here.
+  const resolvedLabelFilter = useMemo(
+    () =>
+      resolveActiveLabelFilter({
+        filter: labelFilter,
+        catalogLabelNames: availableLabelNames,
+        workspaces: [...workspaceEntriesByKey.values()],
+      }),
+    [labelFilter, availableLabelNames, workspaceEntriesByKey],
+  );
+  const hasActiveLabelFilter = hasActiveSidebarLabelFilter(resolvedLabelFilter);
 
   const filteredWorkspaceEntriesByKey = useMemo(() => {
     if (!needsEntries) return EMPTY_WORKSPACE_ENTRIES;
@@ -498,14 +514,14 @@ function useSidebarFilteredData(options: {
     });
     const filtered = filterWorkspacesByLabels({
       workspaces: byProject.filter((workspace) => showBackground || !workspace.background),
-      ...labelFilter,
+      ...resolvedLabelFilter,
     });
     return new Map(filtered.map((workspace) => [workspace.workspaceKey, workspace]));
   }, [
     hasActiveLabelFilter,
     hasActiveProjectFilter,
-    labelFilter,
     needsEntries,
+    resolvedLabelFilter,
     resolvedProjectFilters,
     showBackground,
     workspaceEntriesByKey,
@@ -583,6 +599,7 @@ function useSidebarFilteredData(options: {
     hasActiveProjectFilter,
     hasActiveLabelFilter,
     resolvedProjectFilters,
+    resolvedLabelFilter,
     collapsedProjectKeys,
     collapsedWorkspaceGroupKeys,
     pinnedCollapsed,
@@ -846,6 +863,7 @@ function SidebarVisualProducerCore({
       {
         allProjects: data.list.projects,
         resolvedProjectFilters: data.resolvedProjectFilters,
+        resolvedLabelFilter: data.resolvedLabelFilter,
         workspaceSortSupported: data.list.workspaceSortSupported,
       },
       areDisplayModelsEqual,
@@ -880,6 +898,7 @@ function SidebarVisualProducerCore({
     data.list.refreshAll,
     data.list.registeredHostIdsKey,
     data.list.workspaceSortSupported,
+    data.resolvedLabelFilter,
     data.resolvedProjectFilters,
     effectiveScrollResetVersion,
     projection,
