@@ -12,6 +12,7 @@ export function registerEditorTargetHandlers(
     ipc?: IpcHandlerRegistry;
     runtime?: EditorTargetRuntime;
     targets?: readonly EditorTarget[];
+    openUrl?: (url: string) => Promise<void>;
   } = {},
 ): void {
   const ipc = options.ipc ?? ipcMain;
@@ -20,7 +21,11 @@ export function registerEditorTargetHandlers(
   function loadHandlers(): Promise<EditorTargetHandlers> {
     if (!handlersPromise) {
       handlersPromise = import("./handlers.js").then(({ createEditorTargetHandlers }) =>
-        createEditorTargetHandlers({ runtime: options.runtime, targets: options.targets }),
+        createEditorTargetHandlers({
+          runtime: options.runtime,
+          targets: options.targets,
+          openUrl: options.openUrl,
+        }),
       );
     }
     return handlersPromise;
