@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   applyPromptSuggestionEvent,
+  clearPromptSuggestionsForServer,
   dismissPromptSuggestion,
   usePromptSuggestionStore,
 } from "./prompt-suggestion";
@@ -62,5 +63,23 @@ describe("prompt suggestion store", () => {
 
     dismissPromptSuggestion("srv-1", "agent-1");
     expect(suggestionFor("agent-1")).toBeUndefined();
+  });
+
+  it("clears a disconnected host's suggestions, whose turn boundaries it may miss", () => {
+    applyPromptSuggestionEvent("srv-1", "agent-1", {
+      type: "prompt_suggestion",
+      provider: "claude",
+      text: "fix both bugs",
+    });
+    applyPromptSuggestionEvent("srv-2", "agent-1", {
+      type: "prompt_suggestion",
+      provider: "codex",
+      text: "run the tests",
+    });
+
+    clearPromptSuggestionsForServer("srv-1");
+
+    expect(suggestionFor("agent-1")).toBeUndefined();
+    expect(usePromptSuggestionStore.getState().byKey.get("srv-2:agent-1")).toBe("run the tests");
   });
 });
