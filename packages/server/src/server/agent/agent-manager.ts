@@ -1009,6 +1009,19 @@ function agentEntityData(source?: { labels?: Record<string, string>; metadata?: 
   return { labels: source?.labels ?? {}, metadata: source?.metadata ?? {} };
 }
 
+// Native next-prompt suggestions, only for agents a person types into. PASEO_PROMPT_SUGGESTIONS=0
+// turns them off for the whole daemon.
+function wantsPromptSuggestions(
+  opening: { purpose: string; labels?: Record<string, string>; internal?: boolean } | undefined,
+): boolean {
+  return (
+    process.env.PASEO_PROMPT_SUGGESTIONS !== "0" &&
+    opening?.purpose === "interactive" &&
+    opening.internal !== true &&
+    !getParentAgentIdFromLabels(opening.labels)
+  );
+}
+
 // PASEO_WORKSPACE_ID lets an agent rename or archive its own workspace; several workspaces can
 // share one cwd, so the agent can't work it out from PASEO_AGENT_CWD.
 function agentIdentityEnv({
@@ -7482,6 +7495,11 @@ export class AgentManager {
       for (const listener of this.usageListeners) listener(agent.id, event);
       return;
     }
+    if (event.type === "prompt_suggestion") {
+      // Live only: a suggestion that lands after the next turn started is stale.
+      if (agent.lifecycle === "idle") this.dispatchStream(agent.id, event);
+      return;
+    }
     if (event.type === "background_work") {
       const items =
         event.items === null
@@ -9126,6 +9144,7 @@ export class AgentManager {
         ...env,
         ...agentIdentityEnv({ agentId, cwd, opening }),
       },
+      ...(wantsPromptSuggestions(opening) ? { promptSuggestions: true } : {}),
     };
     await this.attachLaunchPaseoTools({ context, agentId, paseoToolPolicy, toolSupport });
     await this.attachProjectResourceApproval(context, cwd, opening);

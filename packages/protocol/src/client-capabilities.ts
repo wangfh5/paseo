@@ -77,6 +77,9 @@ export const CLIENT_CAPS = {
   // Older clients validate workspace `status` against a closed enum and drop a workspace carrying
   // "waiting"; the daemon sends them "running", which is what they showed for this state before.
   workspaceWaitingStatus: "workspace_waiting_status",
+  // COMPAT(promptSuggestions): fork-only, added on 0.19.1. Old clients reject an unknown
+  // agent_stream event, so the daemon sends prompt_suggestion only to sources advertising this.
+  promptSuggestions: "prompt_suggestions",
 } as const;
 
 export type ClientCapability = (typeof CLIENT_CAPS)[keyof typeof CLIENT_CAPS];

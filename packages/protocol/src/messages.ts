@@ -977,6 +977,12 @@ export const AgentStreamEventPayloadSchema = z.discriminatedUnion("type", [
     reason: z.string(),
     nextTurnPending: z.boolean().optional(),
   }),
+  // Sent only to sources advertising CLIENT_CAPS.promptSuggestions; never recorded or replayed.
+  z.object({
+    type: z.literal("prompt_suggestion"),
+    provider: AgentProviderSchema,
+    text: z.string(),
+  }),
   z.object({
     type: z.literal("timeline"),
     provider: AgentProviderSchema,

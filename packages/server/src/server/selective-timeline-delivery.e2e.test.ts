@@ -186,6 +186,7 @@ async function connect(input: {
   pluginTimelineItems?: boolean;
   workspaceSetupBlocked?: boolean;
   ownedSubscriptions?: boolean;
+  promptSuggestions?: boolean;
 }): Promise<ConnectedClient> {
   let socket!: WebSocket;
   const client = new DaemonClient({
@@ -200,6 +201,7 @@ async function connect(input: {
       [CLIENT_CAPS.selectiveAgentTimeline]: input.selective,
       [CLIENT_CAPS.pluginTimelineItems]: input.pluginTimelineItems ?? false,
       [CLIENT_CAPS.workspaceSetupBlocked]: input.workspaceSetupBlocked ?? false,
+      [CLIENT_CAPS.promptSuggestions]: input.promptSuggestions ?? false,
       ...(input.timelineNotifications === undefined
         ? {}
         : { [CLIENT_CAPS.timelineNotifications]: input.timelineNotifications }),
@@ -988,3 +990,54 @@ function rewindMessageId(
     throw new Error("Expected rewind target");
   return target.item.messageId;
 }
+
+test("prompt suggestions reach only clients that advertise support and are never recorded", async () => {
+  await daemon.close();
+  const provider = new CompatibilityProvider();
+  daemon = await createTestPaseoDaemon({ isDev: true, agentClients: { mock: provider } });
+  const legacy = await connect({ clientId: "suggestion-legacy", selective: false });
+  const capable = await connect({
+    clientId: "suggestion-capable",
+    selective: false,
+    promptSuggestions: true,
+  });
+  const agent = await capable.client.createAgent({
+    provider: "mock",
+    cwd: "/tmp",
+    model: "ten-second-stream",
+  });
+  capable.clear();
+  legacy.clear();
+
+  provider.session.push({ type: "prompt_suggestion", provider: "mock", text: "fix both bugs" });
+  provider.session.push({
+    type: "timeline",
+    provider: "mock",
+    item: { type: "assistant_message", text: "marker" },
+  });
+  await Promise.all([
+    capable.next(isAgentStream(agent.id), "capable stream"),
+    legacy.next(isAgentStream(agent.id), "legacy stream"),
+  ]);
+  await Promise.all([capable.barrier("suggestion-capable"), legacy.barrier("suggestion-legacy")]);
+
+  const suggestions = (client: ConnectedClient) =>
+    client.messages.flatMap((message) =>
+      message.type === "agent_stream" && message.payload.event.type === "prompt_suggestion"
+        ? [message.payload.event.text]
+        : [],
+    );
+  expect(suggestions(capable)).toEqual(["fix both bugs"]);
+  expect(suggestions(legacy)).toEqual([]);
+  expect(
+    legacy.messages.some(
+      (message) =>
+        message.type === "agent_stream" &&
+        message.payload.event.type === "timeline" &&
+        message.payload.event.item.type === "assistant_message",
+    ),
+  ).toBe(true);
+
+  const timeline = await capable.client.fetchAgentTimeline(agent.id, { direction: "tail" });
+  expect(timeline.entries.map((entry) => entry.item.type)).not.toContain("prompt_suggestion");
+});
