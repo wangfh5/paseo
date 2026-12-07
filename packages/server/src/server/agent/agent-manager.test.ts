@@ -4298,6 +4298,7 @@ test("createAgent passes daemon launch env through the provider launch context",
       PASEO_AGENT_ID: snapshot.id,
       PASEO_AGENT_CWD: workdir,
     },
+    promptSuggestions: true,
   });
 });
 
@@ -4373,11 +4374,13 @@ test.each([
       expect(client.lastLaunchContext).toEqual({
         agentId: agent.id,
         env: { ...expectedEnv, PASEO_AGENT_ID: agent.id, PASEO_AGENT_CWD: workdir },
+        promptSuggestions: true,
       });
       await manager.reloadAgentSession(agent.id);
       expect(client.lastLaunchContext).toEqual({
         agentId: agent.id,
         env: { ...expectedEnv, PASEO_AGENT_ID: agent.id, PASEO_AGENT_CWD: workdir },
+        promptSuggestions: true,
       });
       expect(toAgentPayload(resumed)).not.toHaveProperty("launchEnv");
       expect(toAgentPayload(resumed).persistence?.metadata).not.toHaveProperty("launchEnv");
@@ -4567,6 +4570,47 @@ test("gates project-resource approval by trusted workspaceId across session boun
   await reloaded.session.close();
   await imported.session.close();
   rmSync(workdir, { recursive: true, force: true });
+});
+
+test("asks for prompt suggestions only for agents a person types into", async () => {
+  const workdir = mkdtempSync(join(tmpdir(), "agent-manager-prompt-suggestions-"));
+  onTestFinished(() => rmSync(workdir, { recursive: true, force: true }));
+
+  class LaunchCaptureClient extends TestAgentClient {
+    readonly launchContexts: AgentLaunchContext[] = [];
+
+    override async createSession(
+      config: AgentSessionConfig,
+      launchContext?: AgentLaunchContext,
+    ): Promise<AgentSession> {
+      this.launchContexts.push(launchContext ?? {});
+      return super.createSession(config);
+    }
+  }
+
+  const client = new LaunchCaptureClient();
+  const manager = new AgentManager({ clients: { codex: client }, logger });
+  const create = (labels: Record<string, string>, internal?: boolean) =>
+    manager.createAgent({ provider: "codex", cwd: workdir, internal }, undefined, {
+      labels,
+      workspaceId: undefined,
+    });
+
+  await create({});
+  await create({ [PARENT_AGENT_ID_LABEL]: "parent-agent" });
+  await create({ "paseo.schedule-id": "schedule-1", "paseo.schedule-run": "run-1" });
+  await create({}, true);
+  vi.stubEnv("PASEO_PROMPT_SUGGESTIONS", "0");
+  onTestFinished(() => vi.unstubAllEnvs());
+  await create({});
+
+  expect(client.launchContexts.map((context) => context.promptSuggestions)).toEqual([
+    true,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
 });
 
 test("starts a configured Pi provider with project resources in a trusted workspace", async () => {
@@ -6713,6 +6757,7 @@ test("resumeAgentFromPersistence keeps metadata config, applies overrides, and p
       PASEO_AGENT_ID: resumed.id,
       PASEO_AGENT_CWD: workdir,
     },
+    promptSuggestions: true,
   });
 });
 
@@ -6902,6 +6947,7 @@ test("importProviderSession imports the selected session without listing and pub
   expect(client.importInput).toEqual({ providerHandleId: "thread-selected", cwd: workdir });
   expect(client.importLaunchContext).toEqual({
     agentId: imported.id,
+    promptSuggestions: true,
     env: {
       PASEO_AGENT_ID: imported.id,
       PASEO_AGENT_CWD: workdir,
@@ -7129,6 +7175,7 @@ test("reloadAgentSession passes daemon launch env through the provider launch co
 
   expect(client.lastCreateLaunchContext).toEqual({
     agentId: snapshot.id,
+    promptSuggestions: true,
     env: {
       PASEO_AGENT_ID: snapshot.id,
       PASEO_AGENT_CWD: workdir,
@@ -7141,6 +7188,7 @@ test("reloadAgentSession passes daemon launch env through the provider launch co
 
   expect(client.lastResumeLaunchContext).toEqual({
     agentId: snapshot.id,
+    promptSuggestions: true,
     env: {
       PASEO_AGENT_ID: snapshot.id,
       PASEO_AGENT_CWD: workdir,
