@@ -54,6 +54,15 @@ export function dismissPromptSuggestion(serverId: string, agentId: string): void
   setPromptSuggestion(serverId, agentId, null);
 }
 
+/** A disconnected host may miss the turn boundaries that would have cleared its suggestions. */
+export function clearPromptSuggestionsForServer(serverId: string): void {
+  usePromptSuggestionStore.setState((state) => {
+    const prefix = `${serverId}:`;
+    if (![...state.byKey.keys()].some((key) => key.startsWith(prefix))) return state;
+    return { byKey: new Map([...state.byKey].filter(([key]) => !key.startsWith(prefix))) };
+  });
+}
+
 export function usePromptSuggestion(serverId: string, agentId: string): string | null {
   return usePromptSuggestionStore(
     (state) => state.byKey.get(suggestionKey(serverId, agentId)) ?? null,
