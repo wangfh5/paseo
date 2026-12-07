@@ -89,6 +89,9 @@ export const CLIENT_CAPS = {
   // Clients without it keep the previous behavior: built-in checks are skipped and non-forced disposal refuses
   // to destroy dirty state (reporting directoryLeftBehind).
   workspaceArchiveWarnings: "workspace_archive_warnings",
+  // COMPAT(promptSuggestions): fork-only, added on 0.19.1. Old clients reject an unknown
+  // agent_stream event, so the daemon sends prompt_suggestion only to sources advertising this.
+  promptSuggestions: "prompt_suggestions",
 } as const;
 
 export type ClientCapability = (typeof CLIENT_CAPS)[keyof typeof CLIENT_CAPS];

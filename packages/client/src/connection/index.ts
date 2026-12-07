@@ -165,6 +165,7 @@ export const DEFAULT_CLIENT_CAPABILITIES = {
   // DaemonClient keeps legacy non-blocking behavior until it opts in.
   // COMPAT(providerSubagentArchive): opt-in per consumer until packages/app reconciler and
   // selectors filter archivedAt; un-opted clients keep receiving remove broadcasts.
+  [CLIENT_CAPS.promptSuggestions]: true,
 } satisfies Record<
   Exclude<
     ClientCapability,
