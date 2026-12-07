@@ -1009,8 +1009,8 @@ function agentEntityData(source?: { labels?: Record<string, string>; metadata?: 
   return { labels: source?.labels ?? {}, metadata: source?.metadata ?? {} };
 }
 
-// Native next-prompt suggestions, only for agents a person types into. PASEO_PROMPT_SUGGESTIONS=0
-// turns them off for the whole daemon.
+// Native next-prompt suggestions, only for agents a person types into: not child agents and not
+// unattended schedule runs. PASEO_PROMPT_SUGGESTIONS=0 turns them off for the whole daemon.
 function wantsPromptSuggestions(
   opening: { purpose: string; labels?: Record<string, string>; internal?: boolean } | undefined,
 ): boolean {
@@ -1018,7 +1018,8 @@ function wantsPromptSuggestions(
     process.env.PASEO_PROMPT_SUGGESTIONS !== "0" &&
     opening?.purpose === "interactive" &&
     opening.internal !== true &&
-    !getParentAgentIdFromLabels(opening.labels)
+    !getParentAgentIdFromLabels(opening.labels) &&
+    !opening.labels?.["paseo.schedule-id"]
   );
 }
 
