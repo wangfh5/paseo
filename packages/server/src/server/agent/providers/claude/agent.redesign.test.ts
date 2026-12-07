@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Logger } from "pino";
 import type { Query, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 
@@ -2721,4 +2721,89 @@ test("preserves an explicit terminal turnId on flushed unfinished thinking", asy
   expect(flushedReasoning.map((event) => event.turnId)).toEqual([turnId]);
 
   await session.close();
+});
+
+describe("prompt suggestions", () => {
+  const promptSuggestion = {
+    type: "prompt_suggestion",
+    suggestion: "  fix both bugs  ",
+    uuid: "uuid-prompt-suggestion",
+    session_id: "sess-1",
+  };
+
+  async function runTurnAndSuggest(launchContext?: { promptSuggestions?: boolean }) {
+    sdkQueryFactory.mockImplementation(() => createPendingQueryMock());
+    const client = new ClaudeAgentClient({
+      logger: createTestLogger(),
+      queryFactory: sdkQueryFactory,
+      resolveBinary: async () => "/test/claude/bin",
+    });
+    const session = await client.createSession(
+      { provider: "claude", cwd: process.cwd() },
+      launchContext,
+    );
+    const internal: SessionStateInternals = asInternals(session);
+    const queryMock = createPendingQueryMock();
+    const events: AgentStreamEvent[] = [];
+    session.subscribe((event) => events.push(event));
+
+    await session.startTurn("list two bugs");
+    await internal.routeSdkMessageFromPump(claudeTurnInit(), queryMock);
+    await internal.routeSdkMessageFromPump(successResult(), queryMock);
+    // Claude Code sends the suggestion after the result, outside any turn.
+    await internal.routeSdkMessageFromPump(promptSuggestion, queryMock);
+    const options = sdkQueryFactory.mock.calls[0]?.[0]?.options as Record<string, unknown>;
+    return { session, internal, queryMock, events, options };
+  }
+
+  test("forwards Claude's suggestion after a completed turn, never as timeline", async () => {
+    const { session, events, options } = await runTurnAndSuggest({ promptSuggestions: true });
+
+    expect(options.promptSuggestions).toBe(true);
+    // Kept on while the account's rate limit is only at a warning level.
+    expect(options.env).toMatchObject({ CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: "true" });
+    expect(events.filter((event) => event.type === "prompt_suggestion")).toEqual([
+      { type: "prompt_suggestion", provider: "claude", text: "fix both bugs" },
+    ]);
+    expect(events.at(-1)?.type).toBe("prompt_suggestion");
+
+    await session.close();
+  });
+
+  test("a child agent launched without the flag neither asks for nor forwards a suggestion", async () => {
+    const { session, events, options } = await runTurnAndSuggest();
+
+    expect(options.promptSuggestions).toBe(false);
+    expect(options.env).not.toHaveProperty("CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION");
+    expect(events.some((event) => event.type === "prompt_suggestion")).toBe(false);
+
+    await session.close();
+  });
+
+  test("a suggestion that lands after the next turn started is dropped", async () => {
+    sdkQueryFactory.mockImplementation(() => createPendingQueryMock());
+    const client = new ClaudeAgentClient({
+      logger: createTestLogger(),
+      queryFactory: sdkQueryFactory,
+      resolveBinary: async () => "/test/claude/bin",
+    });
+    const session = await client.createSession(
+      { provider: "claude", cwd: process.cwd() },
+      { promptSuggestions: true },
+    );
+    const internal: SessionStateInternals = asInternals(session);
+    const queryMock = createPendingQueryMock();
+    const events: AgentStreamEvent[] = [];
+    session.subscribe((event) => events.push(event));
+
+    await session.startTurn("first");
+    await internal.routeSdkMessageFromPump(claudeTurnInit(), queryMock);
+    await internal.routeSdkMessageFromPump(successResult(), queryMock);
+    await session.startTurn("second");
+    await internal.routeSdkMessageFromPump(promptSuggestion, queryMock);
+
+    expect(events.some((event) => event.type === "prompt_suggestion")).toBe(false);
+
+    await session.close();
+  });
 });

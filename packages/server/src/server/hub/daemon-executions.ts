@@ -299,7 +299,8 @@ export class DaemonExecutions implements HubExecutionAgents {
     if (event.type === "agent_state") {
       return this.projectAgentState(event.agent);
     }
-    if (event.type !== "agent_stream") {
+    // Prompt suggestions are for a person at a composer; the hub never shows one.
+    if (event.type !== "agent_stream" || event.event.type === "prompt_suggestion") {
       return null;
     }
     const agent = this.agentManager.getAgent(event.agentId);

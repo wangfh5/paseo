@@ -504,6 +504,8 @@ export type AgentStreamEvent =
       turnId?: string;
       nextTurnPending?: boolean;
     }
+  /** The provider's guess at the user's next prompt after a completed turn. Never recorded. */
+  | { type: "prompt_suggestion"; provider: AgentProvider; text: string }
   | {
       type: "timeline";
       item: AgentTimelineItem;
@@ -797,6 +799,8 @@ export interface AgentLaunchContext {
    * AgentSessionConfig; providers may adapt it to their native tool surface.
    */
   paseoTools?: PaseoToolCatalog;
+  /** Ask the provider to predict the user's next prompt after each completed turn (never persisted). */
+  promptSuggestions?: boolean;
 }
 
 export interface AgentCreateSessionOptions {
