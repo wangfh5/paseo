@@ -97,6 +97,9 @@ export const CLIENT_CAPS = {
   // The device saves the host password and sends it on every connection, so it needs no saved
   // sign-in from a password.
   keepsHostPassword: "keeps_host_password",
+  // COMPAT(promptSuggestions): fork-only, added on 0.19.1. Old clients reject an unknown
+  // agent_stream event, so the daemon sends prompt_suggestion only to sources advertising this.
+  promptSuggestions: "prompt_suggestions",
 } as const;
 
 export type ClientCapability = (typeof CLIENT_CAPS)[keyof typeof CLIENT_CAPS];

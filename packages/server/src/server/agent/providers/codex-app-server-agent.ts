@@ -201,6 +201,13 @@ function isCodexAlreadyUnarchivedError(error: unknown, threadId: string): boolea
 
 const TURN_START_TIMEOUT_MS = 90 * 1000;
 const TURN_IDENTIFICATION_WAIT_MS = 2_000;
+// Codex bounds a sample itself; this only covers a reply that never comes.
+const PROMPT_SUGGESTION_TIMEOUT_MS = 45 * 1000;
+const PROMPT_SUGGESTION_PROMPT =
+  "Do not call any tools and do not continue the task. Write the message the user is most likely to send you next, worded the way they write to you: a short, direct request of at most 20 words that follows from your last reply. Reply with only that message, no quotes or preamble. If there is no clear next step, reply with nothing.";
+const ThreadSampleResponseSchema = z
+  .object({ text: z.string().nullable().optional() })
+  .passthrough();
 // `turn/interrupt` ends a turn but leaves the shell commands it started running.
 // Each terminate is bounded by the first constant. A turn start waits for the
 // interrupted turn's commands to end before starting the next turn.
@@ -375,6 +382,7 @@ interface CodexAppServerAgentDeps {
   workspaceGitService?: Pick<WorkspaceGitService, "resolveRepoRoot">;
   providerInstance?: ProviderInstanceIdentity;
   customCodexConfig?: CodexCustomProviderConfig | null;
+  promptSuggestions?: boolean;
   // The CODEX_HOME the session's app-server runs with; prompts and skills are read from it.
   codexHome?: string;
   _createCodexClient?: (
@@ -3081,6 +3089,7 @@ type ParsedCodexNotification =
       errorMessage: string | null;
       errorCode?: string;
       threadId: string | null;
+      turnId: string | null;
     }
   | {
       kind: "turn_error";
@@ -3299,6 +3308,7 @@ const CodexNotificationSchema = z.union([
         errorMessage: params.turn.error?.message ?? null,
         errorCode: codexTurnErrorCode(params.turn.error?.codexErrorInfo),
         threadId: params.threadId ?? null,
+        turnId: params.turn.id ?? null,
       }),
     ),
   z.object({ method: z.literal("turn/completed"), params: z.unknown() }).transform(
@@ -3753,6 +3763,7 @@ const CodexNotificationSchema = z.union([
         status: "interrupted",
         errorMessage: null,
         threadId: getCodexEventThreadId(params),
+        turnId: null,
       }),
     ),
   z.object({ method: z.literal("codex/event/turn_aborted"), params: z.unknown() }).transform(
@@ -3773,6 +3784,7 @@ const CodexNotificationSchema = z.union([
         status: "completed",
         errorMessage: null,
         threadId: getCodexEventThreadId(params),
+        turnId: null,
       }),
     ),
   z.object({ method: z.literal("codex/event/task_complete"), params: z.unknown() }).transform(
@@ -4093,6 +4105,8 @@ export class CodexAppServerAgentSession implements AgentSession {
   private acceptedTurnId: string | null = null;
   private currentTurnId: string | null = null;
   private turnPromptOutcome: "unobserved" | "accepted" | { rejection: string } = "unobserved";
+  /** The completed turn a prompt suggestion may still be shown for; a new turn clears it. */
+  private promptSuggestionTurnId: string | null = null;
   private pendingForegroundTurnIdentification: {
     foregroundTurnId: string;
     promise: Promise<string | null>;
@@ -7726,6 +7740,7 @@ export class CodexAppServerAgentSession implements AgentSession {
   private confirmNativeTurn(turnId: string): void {
     this.acceptedTurnId = null;
     this.currentTurnId = turnId;
+    this.promptSuggestionTurnId = null;
     const pendingIdentification = this.pendingForegroundTurnIdentification;
     if (
       pendingIdentification &&
@@ -7828,6 +7843,7 @@ export class CodexAppServerAgentSession implements AgentSession {
         ...(parsed.errorCode ? { code: parsed.errorCode } : {}),
       });
     } else if (parsed.status === "interrupted") {
+      this.promptSuggestionTurnId = null;
       this.finishInterruptedTurn();
       return;
     } else if (typeof this.turnPromptOutcome === "object") {
@@ -7848,6 +7864,13 @@ export class CodexAppServerAgentSession implements AgentSession {
         provider: CODEX_PROVIDER,
         usage: this.latestUsage,
       });
+    }
+    // A prompt rejected by a hook arrives as "completed" but was reported as a failed turn.
+    if (parsed.status !== "completed" || typeof this.turnPromptOutcome === "object") {
+      this.promptSuggestionTurnId = null;
+    } else if (parsed.turnId) {
+      this.promptSuggestionTurnId = parsed.turnId;
+      void this.samplePromptSuggestion(parsed.turnId);
     }
     this.clearForegroundTurn();
   }
@@ -7882,6 +7905,36 @@ export class CodexAppServerAgentSession implements AgentSession {
     this.pendingForegroundTurnIdentification = null;
     this.pendingSubAgentNotificationsByThreadId.clear();
     this.resetTurnTrackingState();
+  }
+
+  /**
+   * Asks Codex for its guess at the user's next prompt. `thread/sample` forks the finished turn
+   * with the thread's model and prompt cache. Best effort: older Codex lacks the method and a new
+   * turn makes the sample fail, so errors are only logged, and a guess for an older turn is dropped.
+   */
+  private async samplePromptSuggestion(turnId: string): Promise<void> {
+    const client = this.client;
+    const threadId = this.currentThreadId;
+    if (!this.deps.promptSuggestions || !client || !threadId) return;
+    try {
+      const response = ThreadSampleResponseSchema.parse(
+        await client.request(
+          "thread/sample",
+          {
+            threadId,
+            expectedTurnId: turnId,
+            prompt: PROMPT_SUGGESTION_PROMPT,
+            effort: "low",
+          },
+          PROMPT_SUGGESTION_TIMEOUT_MS,
+        ),
+      );
+      const text = response.text?.trim();
+      if (!text || this.promptSuggestionTurnId !== turnId || this.currentTurnId !== null) return;
+      this.emitEvent({ type: "prompt_suggestion", provider: CODEX_PROVIDER, text });
+    } catch (error) {
+      this.logger.debug({ err: error, threadId, turnId }, "Codex prompt suggestion failed");
+    }
   }
 
   private handleTurnErrorNotification(
@@ -9325,6 +9378,7 @@ export class CodexAppServerAgentClient implements AgentClient {
       {
         ...this.sessionDeps(launchContext?.env),
         environment,
+        ...(launchContext?.promptSuggestions ? { promptSuggestions: true } : {}),
       },
       ephemeral,
       goalsEnabled,
@@ -9383,6 +9437,7 @@ export class CodexAppServerAgentClient implements AgentClient {
       {
         ...this.sessionDeps(launchContext?.env),
         environment,
+        ...(launchContext?.promptSuggestions ? { promptSuggestions: true } : {}),
       },
       false,
       goalsEnabled,

@@ -177,6 +177,7 @@ export const DEFAULT_CLIENT_CAPABILITIES = {
   // COMPAT(providerSubagentArchive): opt-in per consumer. The app and the SDK opt in; other
   // clients keep receiving `remove` when a subagent is archived.
   // Note: `deviceAuth` is advertised by DaemonClient when a `deviceKeyStore` is configured.
+  [CLIENT_CAPS.promptSuggestions]: true,
 } satisfies Record<
   Exclude<
     ClientCapability,
