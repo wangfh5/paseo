@@ -35,6 +35,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import type { Logger } from "pino";
 import { z } from "zod";
+import { createAgentStructuredTextGeneration } from "./session/checkout/git-metadata-generator.js";
 
 import {
   createDaemonListeners,
@@ -430,6 +431,7 @@ export interface PaseoDaemonConfig {
   resumePrompt?: string;
   providerCatalogRefreshTimeoutMs?: number;
   metadataGeneration?: {
+    promptSuggestions?: boolean;
     providers?: Array<{
       provider: string;
       model?: string;
@@ -540,6 +542,7 @@ function createInitialMetadataGenerationConfig(
   const instructions = config.metadataGeneration?.instructions?.trim();
   return {
     providers: config.metadataGeneration?.providers ?? [],
+    promptSuggestions: config.metadataGeneration?.promptSuggestions ?? true,
     ...(instructions ? { instructions } : {}),
   };
 }
@@ -1095,7 +1098,27 @@ async function assemblePaseoDaemon({
   const hasActiveVoiceTools = (agentId: string): boolean =>
     wsServer?.resolveVoiceCallerContext(agentId)?.enableVoiceTools === true;
   const initialAgentManagerState = providerSnapshotManager.getAgentManagerProviderState();
-  const agentManager = new AgentManager({
+  const agentManager: AgentManager = new AgentManager({
+    promptSuggestionsEnabled: () =>
+      daemonConfigStore.get().metadataGeneration.promptSuggestions !== false,
+    generatePromptSuggestion: async (source, prompt) => {
+      const hostConfig = daemonConfigStore.get();
+      const generator = createAgentStructuredTextGeneration({
+        agentManager,
+        providerSnapshotManager,
+        logger,
+        readDaemonConfig: () => hostConfig,
+        getFocusedSelection: () => source,
+      });
+      const result = await generator.generate({
+        cwd: source.cwd,
+        prompt: [hostConfig.metadataGeneration.instructions, prompt].filter(Boolean).join("\n\n"),
+        schema: z.object({ suggestion: z.string() }),
+        schemaName: "next_prompt_suggestion",
+        agentTitle: "Next prompt suggestion",
+      });
+      return result.suggestion;
+    },
     pluginLifecycle: pluginRuntime,
     pluginSessions: pluginRuntime,
     clients: initialAgentManagerState.clients,

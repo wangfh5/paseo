@@ -2867,6 +2867,9 @@ export const es: TranslationResources = {
     },
     plugins: pluginSettings.es,
     metadataGeneration: {
+      promptSuggestions: "Sugerencias del próximo mensaje",
+      promptSuggestionsHint:
+        "Claude Code y Codex usan sugerencias nativas. Los demás proveedores usan el modelo de metadatos.",
       title: "Generación de metadatos",
       description:
         "Elige el modelo y las instrucciones que Paseo usa para títulos de espacios de trabajo, nombres de ramas, mensajes de commit y borradores de pull requests",

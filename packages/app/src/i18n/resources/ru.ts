@@ -2851,6 +2851,9 @@ export const ru: TranslationResources = {
     },
     plugins: pluginSettings.ru,
     metadataGeneration: {
+      promptSuggestions: "Подсказки для следующего сообщения",
+      promptSuggestionsHint:
+        "Claude Code и Codex используют встроенные подсказки. Остальные провайдеры используют модель метаданных.",
       title: "Генерация метаданных",
       description:
         "Выберите модель и инструкции, которые Paseo будет использовать для названий рабочих пространств и веток, сообщений коммитов и черновиков PR",

@@ -2967,6 +2967,9 @@ export const en = {
       },
     },
     metadataGeneration: {
+      promptSuggestions: "Next prompt suggestions",
+      promptSuggestionsHint:
+        "Claude Code and Codex use native suggestions. Other providers use the metadata model.",
       title: "Metadata generation",
       description:
         "Choose the model and instructions Paseo uses for workspace titles, branch names, commit messages, and pull request drafts",

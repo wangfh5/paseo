@@ -800,6 +800,7 @@ export interface AgentLaunchContext {
   paseoTools?: PaseoToolCatalog;
   /** Ask the provider to predict the user's next prompt after each completed turn (never persisted). */
   promptSuggestions?: boolean;
+  promptSuggestionsEnabled?: () => boolean;
 }
 
 export interface AgentCreateSessionOptions {

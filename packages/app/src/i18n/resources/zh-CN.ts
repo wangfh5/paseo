@@ -2778,6 +2778,8 @@ export const zhCN: TranslationResources = {
     },
     plugins: pluginSettings["zh-CN"],
     metadataGeneration: {
+      promptSuggestions: "下一条提示词建议",
+      promptSuggestionsHint: "Claude Code 和 Codex 使用原生建议，其他提供方使用元数据模型。",
       title: "元数据生成",
       description: "选择 Paseo 用于工作区标题、分支名称、提交消息和拉取请求草稿的模型和指令",
       selection: "模型选择",

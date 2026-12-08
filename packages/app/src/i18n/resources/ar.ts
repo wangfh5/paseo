@@ -2846,6 +2846,9 @@ export const ar: TranslationResources = {
     },
     plugins: pluginSettings.ar,
     metadataGeneration: {
+      promptSuggestions: "اقتراحات الرسالة التالية",
+      promptSuggestionsHint:
+        "يستخدم Claude Code وCodex الاقتراحات المدمجة، ويستخدم المزوّدون الآخرون نموذج البيانات الوصفية.",
       title: "إنشاء البيانات الوصفية",
       description:
         "اختر النموذج والتعليمات التي يستخدمها Paseo لعناوين مساحات العمل وأسماء الفروع ورسائل الالتزام ومسودات طلبات السحب",

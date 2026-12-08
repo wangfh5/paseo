@@ -226,6 +226,7 @@ const MutableMetadataGenerationConfigSchema = z
   .object({
     providers: z.array(MutableStructuredGenerationProviderSchema).default([]),
     // COMPAT(metadataGenerationInstructions): added in v0.18.0, keep optional while older daemons omit it.
+    promptSuggestions: z.boolean().optional(),
     instructions: z.string().optional(),
   })
   .passthrough();
@@ -233,6 +234,7 @@ const MutableMetadataGenerationConfigSchema = z
 const MutableMetadataGenerationConfigPatchSchema = z
   .object({
     providers: z.array(MutableStructuredGenerationProviderSchema).optional(),
+    promptSuggestions: z.boolean().optional(),
     // COMPAT(metadataGenerationInstructions): added in v0.18.0, keep optional while older daemons omit it.
     instructions: z.string().optional(),
   })
