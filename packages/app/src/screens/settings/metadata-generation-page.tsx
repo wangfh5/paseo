@@ -11,6 +11,7 @@ import {
   SettingsDetailRow,
   SettingsRow,
   SettingsSection,
+  SettingsSwitch,
 } from "@/components/settings";
 import { Button } from "@/components/ui/button";
 import { FormTextInput } from "@/components/ui/form-field";
@@ -300,6 +301,22 @@ export function MetadataGenerationPage({ serverId }: { serverId: string }) {
     [t],
   );
 
+  const [savingSuggestions, setSavingSuggestions] = useState(false);
+  const changeSuggestions = useCallback(
+    async (enabled: boolean) => {
+      setSavingSuggestions(true);
+      try {
+        if (!(await patchConfig({ metadataGeneration: { promptSuggestions: enabled } })))
+          throw new Error(t("workspace.terminal.hostDisconnected"));
+      } catch (error) {
+        Alert.alert(t("settings.metadataGeneration.saveError"), String(error));
+      } finally {
+        setSavingSuggestions(false);
+      }
+    },
+    [patchConfig, t],
+  );
+
   if (isConfigLoading || !config) {
     return (
       <View style={styles.loading}>
@@ -328,6 +345,17 @@ export function MetadataGenerationPage({ serverId }: { serverId: string }) {
             patchConfig={patchConfig}
           />
         ) : null}
+        {typeof config.metadataGeneration.promptSuggestions === "boolean" && (
+          <View style={settingsStyles.rowBorder}>
+            <SettingsSwitch
+              label={t("settings.metadataGeneration.promptSuggestions")}
+              hint={t("settings.metadataGeneration.promptSuggestionsHint")}
+              value={config.metadataGeneration.promptSuggestions}
+              disabled={savingSuggestions}
+              onValueChange={changeSuggestions}
+            />
+          </View>
+        )}
       </SettingsCard>
     </SettingsSection>
   );

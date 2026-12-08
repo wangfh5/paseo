@@ -377,6 +377,7 @@ interface CodexAppServerAgentDeps {
   };
   customCodexConfig?: CodexCustomProviderConfig | null;
   promptSuggestions?: boolean;
+  promptSuggestionsEnabled?: () => boolean;
   // The CODEX_HOME the session's app-server runs with; prompts and skills are read from it.
   codexHome?: string;
   _createCodexClient?: (
@@ -7612,7 +7613,13 @@ export class CodexAppServerAgentSession implements AgentSession {
   private async samplePromptSuggestion(turnId: string): Promise<void> {
     const client = this.client;
     const threadId = this.currentThreadId;
-    if (!this.deps.promptSuggestions || !client || !threadId) return;
+    if (
+      !this.deps.promptSuggestions ||
+      this.deps.promptSuggestionsEnabled?.() === false ||
+      !client ||
+      !threadId
+    )
+      return;
     try {
       const response = ThreadSampleResponseSchema.parse(
         await client.request(
@@ -9049,7 +9056,12 @@ export class CodexAppServerAgentClient implements AgentClient {
       {
         ...this.sessionDeps(launchContext?.env),
         environment,
-        ...(launchContext?.promptSuggestions ? { promptSuggestions: true } : {}),
+        ...(launchContext?.promptSuggestions
+          ? {
+              promptSuggestions: true,
+              promptSuggestionsEnabled: launchContext.promptSuggestionsEnabled,
+            }
+          : {}),
       },
       options?.persistSession === false,
       goalsEnabled,
@@ -9107,7 +9119,12 @@ export class CodexAppServerAgentClient implements AgentClient {
       {
         ...this.sessionDeps(launchContext?.env),
         environment,
-        ...(launchContext?.promptSuggestions ? { promptSuggestions: true } : {}),
+        ...(launchContext?.promptSuggestions
+          ? {
+              promptSuggestions: true,
+              promptSuggestionsEnabled: launchContext.promptSuggestionsEnabled,
+            }
+          : {}),
       },
       false,
       goalsEnabled,
