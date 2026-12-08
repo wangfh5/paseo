@@ -665,6 +665,7 @@ interface ClaudeAgentSessionOptions {
   paseoTools?: PaseoToolCatalog;
   persistSession?: boolean;
   promptSuggestions?: boolean;
+  promptSuggestionsEnabled?: () => boolean;
   logger: Logger;
   queryFactory?: ClaudeQueryFactory;
   resolveBinary: () => Promise<string>;
@@ -2006,6 +2007,7 @@ export class ClaudeAgentClient implements AgentClient {
       paseoTools: launchContext?.paseoTools,
       persistSession: options?.persistSession,
       promptSuggestions: launchContext?.promptSuggestions,
+      promptSuggestionsEnabled: launchContext?.promptSuggestionsEnabled,
       logger: this.logger,
       queryFactory: this.queryFactory,
       resolveBinary: this.resolveBinary,
@@ -2039,6 +2041,7 @@ export class ClaudeAgentClient implements AgentClient {
       wrap: launchContext?.wrap,
       paseoTools: launchContext?.paseoTools,
       promptSuggestions: launchContext?.promptSuggestions,
+      promptSuggestionsEnabled: launchContext?.promptSuggestionsEnabled,
       logger: this.logger,
       queryFactory: this.queryFactory,
       resolveBinary: this.resolveBinary,
@@ -2828,7 +2831,11 @@ class ClaudeAgentSession implements AgentSession {
   private readonly defaults?: { agents?: Record<string, AgentDefinition> };
   private readonly runtimeSettings?: ProviderRuntimeSettings;
   private readonly persistSession?: boolean;
-  private readonly promptSuggestions: boolean;
+  private readonly suggestionsEnabled: () => boolean;
+  private querySuggestionsEnabled = false;
+  private get promptSuggestions(): boolean {
+    return this.suggestionsEnabled();
+  }
   /** Whether the latest main-session turn ended in turn_completed; suggestions follow only those. */
   private lastTurnCompleted = false;
   private readonly logger: Logger;
@@ -2961,7 +2968,8 @@ class ClaudeAgentSession implements AgentSession {
     this.agentId = options.agentId;
     this.defaults = options.defaults;
     this.runtimeSettings = options.runtimeSettings;
-    this.promptSuggestions = options.promptSuggestions === true;
+    this.suggestionsEnabled = () =>
+      options.promptSuggestions === true && (options.promptSuggestionsEnabled?.() ?? true);
     this.harnessEnvironment = this.buildSdkEnv();
     this.persistSession = options.persistSession;
     this.logger = options.logger.child({ agentId: this.agentId });
@@ -4360,6 +4368,8 @@ class ClaudeAgentSession implements AgentSession {
         await this.queryStart;
         continue;
       }
+      if (this.query && this.querySuggestionsEnabled !== this.promptSuggestions)
+        this.queryRestartNeeded = true;
       if (this.query && this.canUseQuery(this.query)) {
         return this.query;
       }
@@ -4488,6 +4498,7 @@ class ClaudeAgentSession implements AgentSession {
     try {
       built = await this.buildOptions(launchMode, skipExternalMcp);
       pendingPaseoMcpServer = built.mcpPlan.paseoMcpServer;
+      this.querySuggestionsEnabled = built.options.promptSuggestions === true;
       // Closure can finish while launch options are being prepared.
       if (this.closed) throw new Error("Claude session is closed");
       this.logger.debug({ options: summarizeClaudeOptionsForLog(built.options) }, "claude query");
