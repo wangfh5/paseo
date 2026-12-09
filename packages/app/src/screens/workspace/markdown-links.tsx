@@ -37,7 +37,7 @@ export function useWorkspacePathOpener({
   const isCompact = useIsCompactFormFactor();
   const client = useHostRuntimeClient(serverId);
   const workspaceDirectory = getWorkspaceDirectory(useWorkspace(serverId, workspaceId));
-  const openOutsideDirectory = useOpenOutsideWorkspaceFolder(serverId);
+  const openOutsideDirectory = useOpenOutsideWorkspaceFolder(serverId, workspaceId);
   const openDirectory = useStableEvent((directoryPath: string) => {
     beforeOpenDirectory?.();
     openWorkspaceExplorerDirectory({
