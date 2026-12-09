@@ -3212,7 +3212,10 @@ function WorkspaceScreenContent({
   const openMarkdownFile = useStableEvent((location: WorkspaceFileLocation) => {
     handleOpenPreferredAssistantFile({ location, parentTabId: activeTabId });
   });
-  const openMarkdownOutsideDirectory = useOpenOutsideWorkspaceFolder(normalizedServerId);
+  const openMarkdownOutsideDirectory = useOpenOutsideWorkspaceFolder(
+    normalizedServerId,
+    normalizedWorkspaceId,
+  );
   const openMarkdownDirectory = useStableEvent((directoryPath: string) => {
     openWorkspaceExplorerDirectory({
       workspace,
