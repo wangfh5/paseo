@@ -29,6 +29,14 @@ export interface PluginTheme {
     readonly statusSuccess: string;
     readonly statusWarning: string;
     readonly statusDanger: string;
+    // Fork-only (wangfh5/paseo): the native Files tree tokens. Absent on official Paseo builds.
+    readonly surfaceSidebar?: string;
+    readonly surfaceSidebarHover?: string;
+    readonly treeGuide?: string;
+    readonly foregroundExtraMuted?: string;
+    readonly borderAccent?: string;
+    readonly borderFocus?: string;
+    readonly interactionHighlight?: string;
   };
   /** Scaled by Settings > Appearance > Interface / Content / Code size. */
   readonly fontSize?: PluginFontSizes;
