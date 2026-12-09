@@ -3530,7 +3530,10 @@ function WorkspaceScreenContent({
       view: "files",
     });
   });
-  const openMarkdownOutsideDirectory = useOpenOutsideWorkspaceFolder(normalizedServerId);
+  const openMarkdownOutsideDirectory = useOpenOutsideWorkspaceFolder(
+    normalizedServerId,
+    normalizedWorkspaceId,
+  );
   const markdownPathOpener = useMemo(
     () =>
       createInlinePathOpener({

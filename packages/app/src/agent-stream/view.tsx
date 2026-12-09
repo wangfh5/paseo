@@ -546,7 +546,10 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
         view: "files",
       });
     });
-    const openInlineOutsideDirectory = useOpenOutsideWorkspaceFolder(resolvedServerId);
+    const openInlineOutsideDirectory = useOpenOutsideWorkspaceFolder(
+      resolvedServerId,
+      context.workspaceId,
+    );
     const inlinePathOpener = useMemo(
       () =>
         createInlinePathOpener({
