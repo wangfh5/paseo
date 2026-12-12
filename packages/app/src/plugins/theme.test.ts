@@ -100,6 +100,13 @@ describe("toPluginTheme", () => {
         statusSuccess: lightTheme.colors.statusSuccess,
         statusWarning: lightTheme.colors.statusWarning,
         statusDanger: lightTheme.colors.statusDanger,
+        surfaceSidebar: lightTheme.colors.surfaceSidebar,
+        surfaceSidebarHover: lightTheme.colors.surfaceSidebarHover,
+        treeGuide: lightTheme.colors.treeGuide,
+        foregroundExtraMuted: lightTheme.colors.foregroundExtraMuted,
+        borderAccent: lightTheme.colors.borderAccent,
+        borderFocus: lightTheme.colors.borderFocus,
+        interactionHighlight: lightTheme.colors.interactionHighlight,
       },
       fontSize: {
         sm: lightTheme.fontSize.sm,
