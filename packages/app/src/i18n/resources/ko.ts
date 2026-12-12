@@ -2883,6 +2883,9 @@ export const ko: TranslationResources = {
       },
     },
     metadataGeneration: {
+      promptSuggestions: "다음 프롬프트 제안",
+      promptSuggestionsHint:
+        "Claude Code와 Codex는 자체 제안을 사용하고 다른 제공자는 메타데이터 모델을 사용합니다.",
       title: "메타데이터 생성",
       description:
         "워크스페이스 제목, 브랜치 이름, 커밋 메시지 및 풀 리퀘스트 초안에 사용할 모델과 지침을 선택하세요",

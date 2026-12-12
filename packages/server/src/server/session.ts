@@ -64,6 +64,7 @@ import {
   AgentQueueCollection,
   serializeAgentStreamEvent,
   type AgentSnapshotPayload,
+  type AgentStreamEventPayload,
   type AgentAttachment,
   type FirstAgentContext,
   type QueuedProviderSwitch,
@@ -1727,6 +1728,17 @@ export class Session {
     return source ? this.supportsForSource(capability, source) : this.supports(capability);
   }
 
+  private supportsStreamEvent(event: AgentStreamEventPayload, source?: object): boolean {
+    if (event.type === "timeline") return this.supportsTimelineItem(event.item, source);
+    // COMPAT(promptSuggestions): fork-only; old clients reject this event type.
+    if (event.type === "prompt_suggestion") {
+      return source
+        ? this.supportsForSource(CLIENT_CAPS.promptSuggestions, source)
+        : this.supports(CLIENT_CAPS.promptSuggestions);
+    }
+    return true;
+  }
+
   private forwardAgentStream(
     event: Extract<AgentManagerEvent, { type: "agent_stream" }>,
     serializedEvent: Extract<SessionOutboundMessage, { type: "agent_stream" }>["payload"]["event"],
@@ -1764,22 +1776,14 @@ export class Session {
           this.supportsForSource(CLIENT_CAPS.selectiveAgentTimeline, source))
       )
         continue;
-      if (
-        serializedEvent.type === "timeline" &&
-        !this.supportsTimelineItem(serializedEvent.item, source)
-      )
-        continue;
+      if (!this.supportsStreamEvent(serializedEvent, source)) continue;
       subscription.owner.emit(messageFor(source));
     }
     // COMPAT(ownedSubscriptions): added in v0.8.0, remove implicit timeline delivery after 2027-03-09.
     for (const [source, { capabilities }] of this.clientSources) {
       if (this.delivery.isModern(source) || capabilities.has(CLIENT_CAPS.selectiveAgentTimeline))
         continue;
-      if (
-        serializedEvent.type === "timeline" &&
-        !this.supportsTimelineItem(serializedEvent.item, source)
-      )
-        continue;
+      if (!this.supportsStreamEvent(serializedEvent, source)) continue;
       const alreadyDelivered = [...this.timelineSubscriptions.values()].some(
         (subscription) =>
           subscription.owner.source === source && subscription.agentIds.has(event.agentId),
@@ -1789,7 +1793,8 @@ export class Session {
     if (
       this.clientSources.size === 0 &&
       !this.supports(CLIENT_CAPS.selectiveAgentTimeline) &&
-      this.timelineSubscriptions.size === 0
+      this.timelineSubscriptions.size === 0 &&
+      this.supportsStreamEvent(serializedEvent)
     )
       this.emit(messageFor());
   }

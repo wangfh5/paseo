@@ -191,6 +191,7 @@ const StructuredGenerationProviderConfigSchema = z
 const AgentMetadataGenerationSchema = z
   .object({
     providers: z.array(StructuredGenerationProviderConfigSchema).optional(),
+    promptSuggestions: z.boolean().optional(),
     instructions: z.string().optional(),
   })
   .strict();

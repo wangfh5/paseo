@@ -2833,6 +2833,9 @@ export const ja: TranslationResources = {
     },
     plugins: pluginSettings.ja,
     metadataGeneration: {
+      promptSuggestions: "次のプロンプトの提案",
+      promptSuggestionsHint:
+        "Claude Code と Codex は標準の提案機能を、その他のプロバイダーはメタデータ用モデルを使用します。",
       title: "メタデータ生成",
       description:
         "ワークスペースのタイトル、ブランチ名、コミットメッセージ、プルリクエストの下書きに使用するモデルと指示を選択します",

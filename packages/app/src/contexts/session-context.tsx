@@ -50,6 +50,11 @@ import { toErrorMessage } from "@/utils/error-messages";
 import { showProviderNoticeToast } from "@/utils/provider-notice-toast";
 import { applyCheckoutStatusUpdateFromEvent } from "@/git/checkout-status-cache";
 import { resyncProviderSubagents, useProviderSubagentStore } from "@/subagents/provider-store";
+import {
+  applyPromptSuggestionEvent,
+  clearPromptSuggestionsForServer,
+  dismissPromptSuggestion,
+} from "@/composer/prompt-suggestion";
 
 // Re-export types from session-store and draft-store for backward compatibility
 export type { DraftInput } from "@/stores/draft-store";
@@ -257,6 +262,7 @@ function SessionProviderInternal({ children, serverId, client }: SessionProvider
   // If the client drops mid-initialization, clear pending flags
   useEffect(() => {
     if (!isConnected) {
+      clearPromptSuggestionsForServer(serverId);
       flushAgentLastActivity();
       setInitializingAgents(serverId, new Map());
     }
@@ -275,6 +281,7 @@ function SessionProviderInternal({ children, serverId, client }: SessionProvider
       ) {
         voiceRuntime?.onTurnEvent(serverId, agentId, event.type);
       }
+      if (applyPromptSuggestionEvent(serverId, agentId, event)) return;
       sync.applyStreamEvent(agentId, { event, seq, epoch, timestamp: new Date(timestamp) });
 
       // NOTE: We don't update lastActivityAt on every stream event to prevent
@@ -283,6 +290,7 @@ function SessionProviderInternal({ children, serverId, client }: SessionProvider
     };
     const onReplacement = (message: SessionOutboundMessage) => {
       if (message.type !== "agent.timeline.replacement") return;
+      dismissPromptSuggestion(serverId, message.payload.agentId);
       void requestTimelineReplacement(
         {
           fetchAgentTimeline: (agentId, request) =>
@@ -296,6 +304,7 @@ function SessionProviderInternal({ children, serverId, client }: SessionProvider
     const onRewind = (message: SessionOutboundMessage) => {
       if (message.type !== "agent.timeline.rewind") return;
       const { agentId, epoch, seq, retireFromSeq } = message.payload;
+      dismissPromptSuggestion(serverId, agentId);
       sync.applyStreamEvent(agentId, {
         event: { type: "rewind", retireFromSeq },
         seq,

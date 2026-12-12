@@ -10859,3 +10859,83 @@ describe("Codex interrupt recovery", () => {
     );
   });
 });
+
+describe("Codex prompt suggestions", () => {
+  function createSuggestingSession(request: CodexClientLike["request"]) {
+    const session = new CodexAppServerAgentSession(
+      createConfig(),
+      null,
+      createTestLogger(),
+      () => {
+        throw new Error("Test session cannot spawn Codex app-server");
+      },
+      { promptSuggestions: true },
+    ) as CodexTestSession;
+    session.connectionState = "connected";
+    session.currentThreadId = "test-thread";
+    session.client = createStub<CodexClientLike>({ request });
+    const events: AgentStreamEvent[] = [];
+    session.subscribe((event) => events.push(event));
+    const suggestions = () => events.filter((event) => event.type === "prompt_suggestion");
+    return { session, suggestions };
+  }
+
+  test("samples the thread after a completed turn and emits the reply", async () => {
+    const request = vi.fn(async () => ({ text: "  Fix both bugs.  ", responseId: "r1" }));
+    const { session, suggestions } = createSuggestingSession(request);
+
+    await asInternals(session).handleNotification("turn/started", {
+      threadId: "test-thread",
+      turn: { id: "turn-1" },
+    });
+    await asInternals(session).handleNotification("turn/completed", {
+      threadId: "test-thread",
+      turn: { id: "turn-1", status: "completed" },
+    });
+    await vi.waitFor(() => expect(suggestions()).toHaveLength(1));
+
+    expect(request).toHaveBeenCalledWith(
+      "thread/sample",
+      expect.objectContaining({ threadId: "test-thread", expectedTurnId: "turn-1", effort: "low" }),
+      expect.any(Number),
+    );
+    expect(request.mock.calls[0]?.[1]).not.toHaveProperty("model");
+    expect(suggestions()).toEqual([
+      { type: "prompt_suggestion", provider: "codex", text: "Fix both bugs." },
+    ]);
+  });
+
+  test("drops a sample that returns after the next turn started", async () => {
+    const sample = deferred<unknown>();
+    const request = vi.fn(() => sample.promise);
+    const { session, suggestions } = createSuggestingSession(request);
+
+    await asInternals(session).handleNotification("turn/completed", {
+      threadId: "test-thread",
+      turn: { id: "turn-1", status: "completed" },
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+    await asInternals(session).handleNotification("turn/started", {
+      threadId: "test-thread",
+      turn: { id: "turn-2" },
+    });
+    sample.resolve({ text: "Fix both bugs.", responseId: "r1" });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+
+    expect(suggestions()).toEqual([]);
+  });
+
+  test("does not sample after a failed or interrupted turn", async () => {
+    const request = vi.fn(async () => ({ text: "unused" }));
+    const { session } = createSuggestingSession(request);
+
+    for (const status of ["failed", "interrupted"]) {
+      await asInternals(session).handleNotification("turn/completed", {
+        threadId: "test-thread",
+        turn: { id: `turn-${status}`, status },
+      });
+    }
+
+    expect(request).not.toHaveBeenCalled();
+  });
+});
