@@ -3098,6 +3098,9 @@ export const en = {
       preferredHint: "Choose the model Paseo uses",
       model: "Model",
       modelHint: "Only this model is used. If it fails, Paseo does not try another model",
+      thinking: "Thinking effort",
+      thinkingHint: "Default uses the provider's own setting",
+      thinkingDefault: "Default",
       instructions: "Instructions",
       instructionsHint: "Applied to all generated metadata on this host",
       instructionsPlaceholder:

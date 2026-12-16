@@ -3036,6 +3036,9 @@ export const ru: TranslationResources = {
       model: "Модель",
       modelHint:
         "Используется только эта модель. Если она не сработает, Paseo не будет пробовать другую модель",
+      thinking: "Уровень размышления",
+      thinkingHint: "По умолчанию используется настройка самого провайдера",
+      thinkingDefault: "По умолчанию",
       instructions: "Инструкции",
       instructionsHint: "Применяются ко всем метаданным, создаваемым на этом хосте",
       instructionsPlaceholder:

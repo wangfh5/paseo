@@ -3015,6 +3015,9 @@ export const ko: TranslationResources = {
       preferredHint: "Paseo에서 사용할 모델을 선택하세요",
       model: "모델",
       modelHint: "이 모델만 사용합니다. 실패해도 Paseo는 다른 모델을 시도하지 않습니다",
+      thinking: "사고 수준",
+      thinkingHint: "기본값은 공급자 자체 설정을 사용합니다",
+      thinkingDefault: "기본값",
       instructions: "지침",
       instructionsHint: "이 호스트에서 생성되는 모든 메타데이터에 적용됩니다",
       instructionsPlaceholder:

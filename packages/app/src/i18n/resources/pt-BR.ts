@@ -2983,6 +2983,9 @@ export const ptBR: TranslationResources = {
       preferredHint: "Escolha o modelo que o Paseo usa",
       model: "Modelo",
       modelHint: "Somente este modelo é usado. Se ele falhar, o Paseo não tenta outro modelo",
+      thinking: "Nível de raciocínio",
+      thinkingHint: "Padrão usa a configuração do próprio provedor",
+      thinkingDefault: "Padrão",
       instructions: "Instruções",
       instructionsHint: "Aplicadas a todos os metadados gerados neste host",
       instructionsPlaceholder:

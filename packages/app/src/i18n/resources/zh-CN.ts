@@ -2959,6 +2959,9 @@ export const zhCN: TranslationResources = {
       preferredHint: "选择 Paseo 使用的模型",
       model: "模型",
       modelHint: "只使用此模型。如果失败，Paseo 不会尝试其他模型",
+      thinking: "思考强度",
+      thinkingHint: "默认使用该 provider 自身的设置",
+      thinkingDefault: "默认",
       instructions: "指令",
       instructionsHint: "应用于此主机上生成的所有元数据",
       instructionsPlaceholder:
