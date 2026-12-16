@@ -2902,6 +2902,9 @@ export const fr: TranslationResources = {
       preferredHint: "Choisissez le modèle utilisé par Paseo",
       model: "Modèle",
       modelHint: "Seul ce modèle est utilisé. S’il échoue, Paseo n’essaie pas d’autre modèle",
+      thinking: "Niveau de réflexion",
+      thinkingHint: "Par défaut utilise le réglage du fournisseur",
+      thinkingDefault: "Par défaut",
       instructions: "Instructions",
       instructionsHint: "Appliquées à toutes les métadonnées générées sur cet hôte",
       instructionsPlaceholder:
