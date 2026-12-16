@@ -2896,6 +2896,9 @@ export const ar: TranslationResources = {
       preferredHint: "اختر النموذج الذي يستخدمه Paseo",
       model: "النموذج",
       modelHint: "يُستخدم هذا النموذج فقط. إذا فشل، لا يجرّب Paseo نموذجًا آخر",
+      thinking: "مستوى التفكير",
+      thinkingHint: "يستخدم الافتراضي إعداد المزوّد نفسه",
+      thinkingDefault: "افتراضي",
       instructions: "التعليمات",
       instructionsHint: "تُطبَّق على جميع البيانات الوصفية المنشأة على هذا المضيف",
       instructionsPlaceholder:

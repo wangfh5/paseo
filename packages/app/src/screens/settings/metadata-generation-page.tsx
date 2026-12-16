@@ -5,12 +5,14 @@ import { StyleSheet } from "react-native-unistyles";
 import type { AgentProvider } from "@getpaseo/protocol/agent-types";
 import type { MutableDaemonConfigPatch } from "@getpaseo/protocol/messages";
 import { AdaptiveModalSheet, type SheetHeader } from "@/components/adaptive-modal-sheet";
+import { formatThinkingOptionLabel } from "@/agent-controls/labels";
 import { CombinedModelSelector } from "@/components/combined-model-selector";
 import {
   SettingsCard,
   SettingsDetailRow,
   SettingsRow,
   SettingsSection,
+  SettingsSelect,
   SettingsSwitch,
 } from "@/components/settings";
 import { Button } from "@/components/ui/button";
@@ -22,9 +24,15 @@ import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { buildSelectableProviderSelectorProviders } from "@/provider-selection/provider-selection";
 import { useHostFeature } from "@/runtime/host-features";
 import { settingsStyles } from "@/styles/settings";
+import {
+  buildMetadataModelSelection,
+  resolveMetadataThinkingOptions,
+} from "./metadata-generation-thinking";
 
 const METADATA_GENERATION_DOCS_URL = "https://paseo.sh/docs/metadata-generation";
 type SelectionMode = "automatic" | "preferred";
+/** Select value for "no thinkingOptionId": the provider's own effort setting applies. */
+const DEFAULT_THINKING_VALUE = "";
 
 function MetadataInstructionsSheet({
   initialInstructions,
@@ -202,7 +210,7 @@ function MetadataModelSelectionRows({
   );
 
   const saveProviders = useCallback(
-    async (providersPatch: { provider: string; model?: string }[]) => {
+    async (providersPatch: { provider: string; model?: string; thinkingOptionId?: string }[]) => {
       setIsSaving(true);
       try {
         await patchConfig({ metadataGeneration: { providers: providersPatch } });
@@ -233,11 +241,43 @@ function MetadataModelSelectionRows({
     (provider: AgentProvider, model: string) => {
       setDraftMode("preferred");
       void saveProviders([
-        { provider, ...(model ? { model } : {}) },
+        buildMetadataModelSelection({
+          entries: snapshot.entries,
+          provider,
+          model,
+          previousThinkingOptionId: configuredProvider?.thinkingOptionId,
+        }),
         ...configuredProviders.slice(1),
       ]);
     },
-    [configuredProviders, saveProviders],
+    [configuredProvider?.thinkingOptionId, configuredProviders, saveProviders, snapshot.entries],
+  );
+
+  const thinkingOptions = useMemo(
+    () => resolveMetadataThinkingOptions(snapshot.entries, configuredProvider),
+    [configuredProvider, snapshot.entries],
+  );
+  const thinkingSelectOptions = useMemo(
+    () => [
+      { value: DEFAULT_THINKING_VALUE, label: t("settings.metadataGeneration.thinkingDefault") },
+      ...thinkingOptions.map((option) => ({
+        value: option.id,
+        label: formatThinkingOptionLabel(option),
+      })),
+    ],
+    [t, thinkingOptions],
+  );
+
+  const handleThinkingSelect = useCallback(
+    (thinkingOptionId: string) => {
+      if (!configuredProvider) return;
+      const { thinkingOptionId: _previous, ...rest } = configuredProvider;
+      void saveProviders([
+        thinkingOptionId === DEFAULT_THINKING_VALUE ? rest : { ...rest, thinkingOptionId },
+        ...configuredProviders.slice(1),
+      ]);
+    },
+    [configuredProvider, configuredProviders, saveProviders],
   );
 
   const handleSelectorOpen = useCallback(() => {
@@ -285,6 +325,19 @@ function MetadataModelSelectionRows({
               desktopPlacement="bottom-start"
             />
           </SettingsRow>
+          {configuredProvider && thinkingOptions.length > 0 ? (
+            <View style={settingsStyles.rowBorder}>
+              <SettingsSelect
+                label={t("settings.metadataGeneration.thinking")}
+                hint={t("settings.metadataGeneration.thinkingHint")}
+                value={configuredProvider.thinkingOptionId ?? DEFAULT_THINKING_VALUE}
+                options={thinkingSelectOptions}
+                onValueChange={handleThinkingSelect}
+                disabled={isSaving}
+                testID="metadata-generation-thinking"
+              />
+            </View>
+          ) : null}
         </View>
       ) : null}
     </>
