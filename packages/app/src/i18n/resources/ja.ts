@@ -2868,6 +2868,9 @@ export const ja: TranslationResources = {
       preferredHint: "Paseo が使用するモデルを選択します",
       model: "モデル",
       modelHint: "このモデルのみを使用します。失敗しても、Paseo は別のモデルを試しません",
+      thinking: "思考レベル",
+      thinkingHint: "デフォルトではプロバイダー自身の設定を使います",
+      thinkingDefault: "デフォルト",
       instructions: "指示",
       instructionsHint: "このホストで生成されるすべてのメタデータに適用されます",
       instructionsPlaceholder:
