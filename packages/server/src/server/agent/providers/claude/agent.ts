@@ -627,6 +627,8 @@ interface ClaudeAgentSessionOptions {
   wrap?: AgentLaunchContext["wrap"];
   paseoTools?: PaseoToolCatalog;
   persistSession?: boolean;
+  promptSuggestions?: boolean;
+  promptSuggestionsEnabled?: () => boolean;
   logger: Logger;
   queryFactory?: ClaudeQueryFactory;
   resolveBinary: () => Promise<string>;
@@ -1963,6 +1965,8 @@ export class ClaudeAgentClient implements AgentClient {
       wrap: launchContext?.wrap,
       paseoTools: launchContext?.paseoTools,
       persistSession: options?.persistSession,
+      promptSuggestions: launchContext?.promptSuggestions,
+      promptSuggestionsEnabled: launchContext?.promptSuggestionsEnabled,
       logger: this.logger,
       queryFactory: this.queryFactory,
       resolveBinary: this.resolveBinary,
@@ -1996,6 +2000,8 @@ export class ClaudeAgentClient implements AgentClient {
       launchEnv: launchContext?.env,
       wrap: launchContext?.wrap,
       paseoTools: launchContext?.paseoTools,
+      promptSuggestions: launchContext?.promptSuggestions,
+      promptSuggestionsEnabled: launchContext?.promptSuggestionsEnabled,
       logger: this.logger,
       queryFactory: this.queryFactory,
       resolveBinary: this.resolveBinary,
@@ -2711,6 +2717,13 @@ class ClaudeAgentSession implements AgentSession {
   private readonly defaults?: { agents?: Record<string, AgentDefinition> };
   private readonly runtimeSettings?: ProviderRuntimeSettings;
   private readonly persistSession?: boolean;
+  private readonly suggestionsEnabled: () => boolean;
+  private querySuggestionsEnabled = false;
+  private get promptSuggestions(): boolean {
+    return this.suggestionsEnabled();
+  }
+  /** Whether the latest main-session turn ended in turn_completed; suggestions follow only those. */
+  private lastTurnCompleted = false;
   private readonly logger: Logger;
   private readonly queryFactory?: ClaudeQueryFactory;
   private readonly resolveBinary: () => Promise<string>;
@@ -2858,6 +2871,8 @@ class ClaudeAgentSession implements AgentSession {
     this.agentId = options.agentId;
     this.defaults = options.defaults;
     this.runtimeSettings = options.runtimeSettings;
+    this.suggestionsEnabled = () =>
+      options.promptSuggestions === true && (options.promptSuggestionsEnabled?.() ?? true);
     this.harnessEnvironment = this.buildSdkEnv();
     this.persistSession = options.persistSession;
     this.logger = options.logger.child({ agentId: this.agentId });
@@ -4244,6 +4259,8 @@ class ClaudeAgentSession implements AgentSession {
       }
       // Controls use the running turn's query. Pending launch settings take effect
       // after that turn finishes, when its active query handle has been cleared.
+      if (this.query && this.querySuggestionsEnabled !== this.promptSuggestions)
+        this.queryRestartNeeded = true;
       if (this.query && (!this.queryRestartNeeded || this.activeForegroundQuery === this.query)) {
         return this.query;
       }
@@ -4363,6 +4380,7 @@ class ClaudeAgentSession implements AgentSession {
     try {
       built = await this.buildOptions(launchMode, skipExternalMcp);
       pendingPaseoMcpServer = built.mcpPlan.paseoMcpServer;
+      this.querySuggestionsEnabled = built.options.promptSuggestions === true;
       // Closure can finish while launch options are being prepared.
       if (this.closed) throw new Error("Claude session is closed");
       this.logger.debug({ options: summarizeClaudeOptionsForLog(built.options) }, "claude query");
@@ -4588,12 +4606,30 @@ class ClaudeAgentSession implements AgentSession {
       baseEnv: process.env,
       runtimeSettings: this.runtimeSettings,
       overlays: [
+        this.promptSuggestionEnv(),
         this.launchEnv,
         // Makes the CLI announce session_state_changed, whose "idle" is the safety net that closes
         // an autonomous turn (see consumeSessionStateChange).
         { CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1" },
       ],
     });
+  }
+
+  /**
+   * Claude Code drops suggestions while the account's rate limit is merely at a warning level
+   * unless this is set, which would leave the feature off for much of a busy week. An explicit
+   * value from the daemon, provider config, or launch env wins.
+   */
+  private promptSuggestionEnv(): Record<string, string> | undefined {
+    const key = "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION";
+    if (!this.promptSuggestions) return undefined;
+    if (
+      [process.env, this.runtimeSettings?.env, this.launchEnv].some(
+        (env) => env?.[key] !== undefined,
+      )
+    )
+      return undefined;
+    return { [key]: "true" };
   }
 
   private async buildOptions(
@@ -4671,6 +4707,7 @@ class ClaudeAgentSession implements AgentSession {
       ...settingsOptions,
       // Provider subagent panes render the child's nested transcript.
       forwardSubagentText: true,
+      promptSuggestions: this.promptSuggestions,
       // Stop and replace abort only the main turn, like Esc in Claude Code, and background
       // subagents keep running. Without this declaration an interrupt kills every one of them.
       // Claude stops a helper itself with its TaskStop tool.
@@ -5391,8 +5428,30 @@ class ClaudeAgentSession implements AgentSession {
     ]);
   }
 
+  /**
+   * Claude Code forks the finished turn to guess the user's next prompt and sends it ~1-2 s after
+   * the result. It is not part of any turn, so it never reaches the timeline, and a guess that
+   * lands after the next turn started, or after a failed or canceled one, is dropped.
+   */
+  private consumePromptSuggestion(message: SDKMessage): boolean {
+    if (message.type !== "prompt_suggestion") return false;
+    const text = message.suggestion.trim();
+    if (
+      this.promptSuggestions &&
+      text &&
+      this.lastTurnCompleted &&
+      !this.mainTurnInFlight &&
+      !this.activeForegroundTurnId &&
+      !this.autonomousTurn
+    ) {
+      this.notifySubscribers({ type: "prompt_suggestion", provider: "claude", text });
+    }
+    return true;
+  }
+
   private async routeSdkMessageFromPump(message: SDKMessage): Promise<void> {
     this.observeRateLimitUsage(message);
+    if (this.consumePromptSuggestion(message)) return;
     await this.routeSdkMessage(message);
   }
 
@@ -6599,6 +6658,9 @@ class ClaudeAgentSession implements AgentSession {
   };
 
   private notifySubscribers(event: AgentStreamEvent): void {
+    if (event.type === "turn_started" || this.isTerminalTurnEvent(event)) {
+      this.lastTurnCompleted = event.type === "turn_completed";
+    }
     const turnId =
       getAgentStreamEventTurnId(event) ?? this.activeForegroundTurnId ?? this.autonomousTurn?.id;
     if (turnId && this.isTerminalTurnEvent(event)) {
