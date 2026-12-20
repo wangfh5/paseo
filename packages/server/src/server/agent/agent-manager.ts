@@ -176,6 +176,7 @@ import {
 } from "./rewind/rewind.js";
 import {
   getNotificationOnlySourceAgentIds,
+  isNotificationOnlyPrompt,
   parseAgentMessage,
   projectAgentMessages,
   type AgentPromptSource,
