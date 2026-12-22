@@ -1,11 +1,20 @@
 import { z } from "zod";
 
-import { listAvailableEditorTargets, openEditorTarget, openInDefaultApp } from "./registry.js";
+import {
+  EDITOR_TARGETS,
+  getEditorTarget,
+  listAvailableEditorTargets,
+  openEditorTarget,
+  openInDefaultApp,
+} from "./registry.js";
+import { buildRemoteSshOpenUrl, supportsRemoteSsh } from "./remote.js";
 import { createEditorTargetRuntime } from "./runtime.js";
 import type { EditorTarget, EditorTargetRuntime } from "./target.js";
 
 const EditorTargetListInputSchema = z.object({
   workspacePath: z.string().trim().min(1).optional(),
+  /** List only editors that can open folders on an SSH host. */
+  remote: z.boolean().optional(),
 });
 
 const EditorTargetLaunchInputSchema = z.object({
@@ -14,6 +23,8 @@ const EditorTargetLaunchInputSchema = z.object({
   filePath: z.string().trim().min(1).optional(),
   line: z.number().int().positive().optional(),
   column: z.number().int().positive().optional(),
+  /** Open the paths on this SSH host (alias or user@host) instead of locally. */
+  remoteSshHost: z.string().trim().min(1).optional(),
 });
 
 const DefaultAppInputSchema = z.object({
@@ -30,18 +41,35 @@ export function createEditorTargetHandlers(
   options: {
     runtime?: EditorTargetRuntime;
     targets?: readonly EditorTarget[];
+    openUrl?: (url: string) => Promise<void>;
   } = {},
 ): EditorTargetHandlers {
   const runtime = options.runtime ?? createEditorTargetRuntime();
+  const targets = options.targets ?? EDITOR_TARGETS;
+  const openUrl = options.openUrl ??
+    (async (url: string) => (await import("electron")).shell.openExternal(url));
 
   return {
     async listTargets(payload: unknown) {
-      const { workspacePath } = EditorTargetListInputSchema.parse(payload ?? {});
-      return listAvailableEditorTargets(runtime, options.targets, { workspacePath });
+      const { workspacePath, remote } = EditorTargetListInputSchema.parse(payload ?? {});
+      if (remote) {
+        const remoteTargets = targets.filter((target) => supportsRemoteSsh(target.id));
+        return listAvailableEditorTargets(runtime, remoteTargets);
+      }
+      return listAvailableEditorTargets(runtime, targets, { workspacePath });
     },
     async openTarget(payload: unknown) {
-      const input = EditorTargetLaunchInputSchema.parse(payload);
-      await openEditorTarget(input, runtime, options.targets);
+      const { remoteSshHost, ...input } = EditorTargetLaunchInputSchema.parse(payload);
+      if (!remoteSshHost) {
+        await openEditorTarget(input, runtime, targets);
+        return;
+      }
+      const target = getEditorTarget(input.editorId, targets);
+      if (!(await target.isInstalled(runtime))) {
+        const descriptor = await target.describe(runtime);
+        throw new Error(`Editor target unavailable: ${descriptor.label}`);
+      }
+      await openUrl(buildRemoteSshOpenUrl({ ...input, host: remoteSshHost }));
     },
     async openDefaultApp(payload: unknown) {
       const { path } = DefaultAppInputSchema.parse(payload);
