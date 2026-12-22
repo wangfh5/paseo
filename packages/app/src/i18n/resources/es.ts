@@ -3003,6 +3003,9 @@ export const es: TranslationResources = {
       preferredHint: "Elige el modelo que usa Paseo",
       model: "Modelo",
       modelHint: "Solo se usa este modelo. Si falla, Paseo no prueba otro modelo",
+      thinking: "Nivel de razonamiento",
+      thinkingHint: "Predeterminado usa la configuración del propio proveedor",
+      thinkingDefault: "Predeterminado",
       instructions: "Instrucciones",
       instructionsHint: "Se aplican a todos los metadatos generados en este host",
       instructionsPlaceholder:
