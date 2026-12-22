@@ -15,6 +15,15 @@ export function toPluginTheme(theme: Theme): PluginTheme {
       statusSuccess: theme.colors.statusSuccess,
       statusWarning: theme.colors.statusWarning,
       statusDanger: theme.colors.statusDanger,
+      // Fork-only: the tokens the native Files tree paints with, so the folder-explorer plugin
+      // can match it.
+      surfaceSidebar: theme.colors.surfaceSidebar,
+      surfaceSidebarHover: theme.colors.surfaceSidebarHover,
+      treeGuide: theme.colors.treeGuide,
+      foregroundExtraMuted: theme.colors.foregroundExtraMuted,
+      borderAccent: theme.colors.borderAccent,
+      borderFocus: theme.colors.borderFocus,
+      interactionHighlight: theme.colors.interactionHighlight,
     },
     fontSize: {
       sm: theme.fontSize.sm,
