@@ -428,6 +428,9 @@ function pickMetadataGenerationPatch(
     ...(metadataGeneration?.providers !== undefined
       ? { providers: metadataGeneration.providers }
       : {}),
+    ...(metadataGeneration?.promptSuggestions !== undefined
+      ? { promptSuggestions: metadataGeneration.promptSuggestions }
+      : {}),
     ...(metadataGeneration?.instructions !== undefined
       ? { instructions: metadataGeneration.instructions }
       : {}),
@@ -1258,6 +1261,7 @@ function mergeMetadataGenerationPatch(
     next.providers = persisted.providers.filter((entry) => !removed.has(entry.provider));
   }
 
+  if (patch?.promptSuggestions !== undefined) next.promptSuggestions = patch.promptSuggestions;
   if (patch?.instructions !== undefined) {
     const trimmed = patch.instructions.trim();
     if (trimmed.length > 0) {

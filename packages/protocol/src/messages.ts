@@ -249,6 +249,7 @@ const MutableMetadataGenerationConfigSchema = z
   .object({
     providers: z.array(MutableStructuredGenerationProviderSchema).default([]),
     // COMPAT(metadataGenerationInstructions): added in v0.18.0, keep optional while older daemons omit it.
+    promptSuggestions: z.boolean().optional(),
     instructions: z.string().optional(),
   })
   .passthrough();
@@ -256,6 +257,7 @@ const MutableMetadataGenerationConfigSchema = z
 const MutableMetadataGenerationConfigPatchSchema = z
   .object({
     providers: z.array(MutableStructuredGenerationProviderSchema).optional(),
+    promptSuggestions: z.boolean().optional(),
     // COMPAT(metadataGenerationInstructions): added in v0.18.0, keep optional while older daemons omit it.
     instructions: z.string().optional(),
   })
@@ -999,6 +1001,12 @@ export const AgentStreamEventPayloadSchema = z.discriminatedUnion("type", [
     turnId: z.string().optional(),
     reason: z.string(),
     nextTurnPending: z.boolean().optional(),
+  }),
+  // Sent only to sources advertising CLIENT_CAPS.promptSuggestions; never recorded or replayed.
+  z.object({
+    type: z.literal("prompt_suggestion"),
+    provider: AgentProviderSchema,
+    text: z.string(),
   }),
   z.object({
     type: z.literal("timeline"),

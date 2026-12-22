@@ -672,6 +672,9 @@
                 "additionalProperties": false
               }
             },
+            "promptSuggestions": {
+              "type": "boolean"
+            },
             "instructions": {
               "type": "string"
             }
