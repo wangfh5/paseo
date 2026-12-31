@@ -879,6 +879,7 @@ export const ptBR: TranslationResources = {
         copyTerminalId: "Copiar ID do terminal",
         copyFilePath: "Copiar caminho do arquivo",
         rename: "Renomear",
+        regenerateTitle: "Gerar título novamente",
         closeAbove: "Fechar abas acima",
         closeBelow: "Fechar abas abaixo",
         closeLeft: "Fechar à esquerda",
@@ -925,6 +926,9 @@ export const ptBR: TranslationResources = {
         resumeCommandCopiedLabel: "comando de retomada",
         resumeIdUnavailable: "ID de retomada indisponível",
         resumeCommandUnavailable: "Comando de retomada indisponível",
+        regeneratingTitle: "Gerando título novamente...",
+        regeneratedTitle: "Título gerado novamente",
+        failedToRegenerateTitle: "Falha ao gerar o título novamente",
         reloadingAgent: "Recarregando agente...",
         reloadedAgent: "Agente recarregado",
         reloadedAgentHistoryDiverged:

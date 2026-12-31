@@ -8,6 +8,7 @@ import Copy from "lucide-react-native/icons/copy";
 import CopyX from "lucide-react-native/icons/copy-x";
 import Pencil from "lucide-react-native/icons/pencil";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
+import Sparkles from "lucide-react-native/icons/sparkles";
 import X from "lucide-react-native/icons/x";
 import {
   ContextMenuContent,
@@ -26,12 +27,14 @@ import type { WorkspaceTabDescriptor } from "@/screens/workspace/workspace-tabs-
 import type { Theme } from "@/styles/theme";
 import { useWorkspaceRef, useWorkspaceScreenModel } from "@/workspace/context";
 import type { WorkspaceRef } from "@/workspace/ref";
+import { useRegenerateTitle } from "@/workspace/use-regenerate-title";
 
 const DROPDOWN_WIDTH = 220;
 
 const ThemedX = withUnistyles(X);
 const ThemedCopy = withUnistyles(Copy);
 const ThemedRotateCw = withUnistyles(RotateCw);
+const ThemedSparkles = withUnistyles(Sparkles);
 const ThemedArrowLeftToLine = withUnistyles(ArrowLeftToLine);
 const ThemedArrowRightToLine = withUnistyles(ArrowRightToLine);
 const ThemedCopyX = withUnistyles(CopyX);
@@ -57,12 +60,14 @@ export function TabMenu({
   const { t } = useTranslation();
   const workspace = useWorkspaceRef();
   const { commands, dialogs } = useWorkspaceScreenModel();
+  const regenerateTitle = useRegenerateTitle(workspace.serverId);
   const labels = useMemo<WorkspaceTabMenuLabels>(
     () => ({
       copyResumeCommand: t("workspace.tabs.menu.copyResumeCommand"),
       copyAgentId: t("workspace.tabs.menu.copyAgentId"),
       copyTerminalId: t("workspace.tabs.menu.copyTerminalId"),
       rename: t("workspace.tabs.menu.rename"),
+      regenerateTitle: t("workspace.tabs.menu.regenerateTitle"),
       closeAbove: t("workspace.tabs.menu.closeAbove"),
       closeBelow: t("workspace.tabs.menu.closeBelow"),
       closeLeft: t("workspace.tabs.menu.closeLeft"),
@@ -92,13 +97,14 @@ export function TabMenu({
         onCopyTerminalId: commands.copy.terminalId,
         onReloadAgent,
         onRenameTab: handleRename,
+        onRegenerateTitle: regenerateTitle,
         onCloseTab: commands.tabs.close,
         onCloseTabsToLeft: (tabId) => commands.tabs.closeToLeft(tabId, paneId),
         onCloseTabsToRight: (tabId) => commands.tabs.closeToRight(tabId, paneId),
         onCloseOtherTabs: (tabId) => commands.tabs.closeOthers(tabId, paneId),
         labels,
       }),
-    [commands, handleRename, index, labels, onReloadAgent, paneId, tab, tabCount],
+    [commands, handleRename, index, labels, onReloadAgent, paneId, regenerateTitle, tab, tabCount],
   );
   const content = { workspace, tab, testId: contextMenuTestId, entries: menuEntries };
 
@@ -162,6 +168,8 @@ function TabContextMenuItem({
         return <ThemedCopy size={16} uniProps={mutedColorMapping} />;
       case "rotate-cw":
         return <ThemedRotateCw size={16} uniProps={mutedColorMapping} />;
+      case "sparkles":
+        return <ThemedSparkles size={16} uniProps={mutedColorMapping} />;
       case "arrow-left-to-line":
         return <ThemedArrowLeftToLine size={16} uniProps={mutedColorMapping} />;
       case "arrow-right-to-line":

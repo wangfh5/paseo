@@ -881,6 +881,7 @@ export const es: TranslationResources = {
         copyTerminalId: "Copiar ID del terminal",
         copyFilePath: "Copy file path",
         rename: "Rebautizar",
+        regenerateTitle: "Regenerar título",
         closeAbove: "Cerrar pestañas arriba",
         closeBelow: "Cerrar pestañas a continuación",
         closeLeft: "Cerrar pestañas a la izquierda",
@@ -928,6 +929,9 @@ export const es: TranslationResources = {
         resumeCommandCopiedLabel: "reanudar el comando",
         resumeIdUnavailable: "ReanudarIDno disponible",
         resumeCommandUnavailable: "Comando de reanudación no disponible",
+        regeneratingTitle: "Regenerando título...",
+        regeneratedTitle: "Título regenerado",
+        failedToRegenerateTitle: "No se pudo regenerar el título",
         reloadingAgent: "Agente de recarga...",
         reloadedAgent: "Agente recargado",
         reloadedAgentHistoryDiverged:

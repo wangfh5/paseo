@@ -876,6 +876,7 @@ export const en = {
         copyTerminalId: "Copy terminal id",
         copyFilePath: "Copy file path",
         rename: "Rename",
+        regenerateTitle: "Regenerate title",
         closeAbove: "Close tabs above",
         closeBelow: "Close tabs below",
         closeLeft: "Close to the left",
@@ -922,6 +923,9 @@ export const en = {
         resumeCommandCopiedLabel: "resume command",
         resumeIdUnavailable: "Resume ID not available",
         resumeCommandUnavailable: "Resume command not available",
+        regeneratingTitle: "Regenerating title...",
+        regeneratedTitle: "Title regenerated",
+        failedToRegenerateTitle: "Failed to regenerate title",
         reloadingAgent: "Reloading agent...",
         reloadedAgent: "Reloaded agent",
         reloadedAgentHistoryDiverged:

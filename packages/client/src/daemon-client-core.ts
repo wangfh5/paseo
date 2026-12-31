@@ -1767,6 +1767,8 @@ const RECENT_PROVIDER_SESSIONS_TIMEOUT_MS = 100_000;
 // Matches how long the daemon lets Git run hooks, reach a remote, or wait for someone to approve a
 // credential prompt.
 const CHECKOUT_MUTATION_TIMEOUT_MS = 300_000;
+// The daemon may try several metadata models in turn.
+const AGENT_TITLE_REGENERATION_TIMEOUT_MS = 150_000;
 const PUSH_TOKEN_REVOCATION_TIMEOUT_MS = 2_000;
 const DEFAULT_CONNECT_TIMEOUT_MS = 15_000;
 const DEFAULT_LIVENESS_TIMEOUT_MS = 5000;
@@ -4794,6 +4796,19 @@ export class DaemonClientCore {
       throw new Error(payload.error ?? "removeProject rejected");
     }
     return { removedWorkspaceIds: payload.removedWorkspaceIds };
+  }
+
+  /** Generates a new title from the conversation and replaces the current one. */
+  async regenerateAgentTitle(agentId: string, requestId?: string): Promise<void> {
+    const payload =
+      await this.sendNamespacedCorrelatedSessionRequest<"agent.title.regenerate.response">({
+        requestId,
+        message: { type: "agent.title.regenerate.request", agentId },
+        timeout: AGENT_TITLE_REGENERATION_TIMEOUT_MS,
+      });
+    if (!payload.accepted) {
+      throw new Error(payload.error ?? "regenerateAgentTitle rejected");
+    }
   }
 
   /** Top-level keys replace; `null` removes the key. Resolves to the agent's metadata afterwards. */

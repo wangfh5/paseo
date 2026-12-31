@@ -20,6 +20,7 @@ import {
 } from "@/screens/workspace/workspace-tab-presentation";
 import { useFilePanelOpenWithMenu, type FilePanelOpenWithMenu } from "@/file-panels";
 import type { WorkspaceRef } from "@/workspace/ref";
+import { useRegenerateTitle } from "@/workspace/use-regenerate-title";
 import { useFileTabMenu } from "@/screens/workspace/use-file-tab-menu";
 import { MobileTabTrailingAccessory } from "@/screens/workspace/workspace-tab-trailing-accessory";
 import {
@@ -279,12 +280,14 @@ function MobileWorkspaceTabOption({
   onDismissSwitcher: () => void;
 }) {
   const { t } = useTranslation();
+  const regenerateTitle = useRegenerateTitle(workspace.serverId);
   const tabMenuLabels = useMemo<WorkspaceTabMenuLabels>(
     () => ({
       copyResumeCommand: t("workspace.tabs.menu.copyResumeCommand"),
       copyAgentId: t("workspace.tabs.menu.copyAgentId"),
       copyTerminalId: t("workspace.tabs.menu.copyTerminalId"),
       rename: t("workspace.tabs.menu.rename"),
+      regenerateTitle: t("workspace.tabs.menu.regenerateTitle"),
       closeAbove: t("workspace.tabs.menu.closeAbove"),
       closeBelow: t("workspace.tabs.menu.closeBelow"),
       closeLeft: t("workspace.tabs.menu.closeLeft"),
@@ -308,6 +311,7 @@ function MobileWorkspaceTabOption({
     onCopyTerminalId,
     onReloadAgent,
     onRenameTab,
+    onRegenerateTitle: regenerateTitle,
     onCloseTab,
     onCloseTabsBefore: onCloseTabsAbove,
     onCloseTabsAfter: onCloseTabsBelow,
