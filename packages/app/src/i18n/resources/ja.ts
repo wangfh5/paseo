@@ -880,6 +880,7 @@ export const ja: TranslationResources = {
         copyTerminalId: "ターミナルIDをコピー",
         copyFilePath: "ファイルパスをコピー",
         rename: "名前を変更",
+        regenerateTitle: "タイトルを再生成",
         closeAbove: "上のタブを閉じる",
         closeBelow: "下のタブを閉じる",
         closeLeft: "左のタブを閉じる",
@@ -927,6 +928,9 @@ export const ja: TranslationResources = {
         resumeCommandCopiedLabel: "再開コマンド",
         resumeIdUnavailable: "再開IDが利用できません",
         resumeCommandUnavailable: "再開コマンドが利用できません",
+        regeneratingTitle: "タイトルを再生成しています...",
+        regeneratedTitle: "タイトルを再生成しました",
+        failedToRegenerateTitle: "タイトルを再生成できませんでした",
         reloadingAgent: "エージェントを再読み込み中...",
         reloadedAgent: "エージェントを再読み込みしました",
         reloadedAgentHistoryDiverged:

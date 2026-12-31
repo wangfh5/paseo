@@ -885,6 +885,7 @@ export const ar: TranslationResources = {
         copyTerminalId: "نسخ معرف المحطة",
         copyFilePath: "Copy file path",
         rename: "إعادة تسمية",
+        regenerateTitle: "إعادة إنشاء العنوان",
         closeAbove: "إغلاق علامات التبويب أعلاه",
         closeBelow: "إغلاق علامات التبويب أدناه",
         closeLeft: "بالقرب من اليسار",
@@ -931,6 +932,9 @@ export const ar: TranslationResources = {
         resumeCommandCopiedLabel: "أمر الاستئناف",
         resumeIdUnavailable: "السيرة الذاتية ID غير متوفرة",
         resumeCommandUnavailable: "أمر الاستئناف غير متوفر",
+        regeneratingTitle: "جارٍ إعادة إنشاء العنوان...",
+        regeneratedTitle: "تمت إعادة إنشاء العنوان",
+        failedToRegenerateTitle: "فشلت إعادة إنشاء العنوان",
         reloadingAgent: "وكيل إعادة التحميل...",
         reloadedAgent: "وكيل إعادة تحميل",
         reloadedAgentHistoryDiverged:

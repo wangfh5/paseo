@@ -622,6 +622,13 @@ export type AgentManagerEvent =
       timestamp?: string;
     };
 
+export interface AgentMetadataUpdates {
+  title?: string;
+  labels?: Record<string, string>;
+  /** Checked against the current title in the same lane as the write; false drops the update. */
+  replaceTitleIf?: (currentTitle: string | null) => boolean;
+}
+
 export type AgentSubscriber = (event: AgentManagerEvent) => void;
 
 export interface SubscribeOptions {
@@ -5681,13 +5688,7 @@ export class AgentManager {
     });
   }
 
-  async updateAgentMetadata(
-    agentId: string,
-    updates: {
-      title?: string;
-      labels?: Record<string, string>;
-    },
-  ): Promise<void> {
+  async updateAgentMetadata(agentId: string, updates: AgentMetadataUpdates): Promise<void> {
     await this.runLifecycleMutation(agentId, () =>
       this.updateAgentMetadataUnlocked(agentId, updates),
     );
@@ -5695,11 +5696,12 @@ export class AgentManager {
 
   private async updateAgentMetadataUnlocked(
     agentId: string,
-    updates: {
-      title?: string;
-      labels?: Record<string, string>;
-    },
+    updates: AgentMetadataUpdates,
   ): Promise<void> {
+    if (updates.replaceTitleIf) {
+      const record = await this.requireRegistry().get(agentId);
+      if (!updates.replaceTitleIf(record?.title ?? null)) return;
+    }
     const liveAgent = this.getAgent(agentId);
     if (liveAgent) {
       if (updates.title) {

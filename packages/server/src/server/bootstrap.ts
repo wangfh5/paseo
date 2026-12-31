@@ -255,6 +255,7 @@ import {
 } from "./owner-ipc.js";
 import { createWebUiMiddleware } from "./web-ui.js";
 import { WorkspaceAutoName } from "./workspace-auto-name.js";
+import { ChatTitles } from "./agent/chat-title.js";
 import { createGitMutationService } from "./session/git-mutation/git-mutation-service.js";
 import { workspaceIdsOnCheckout } from "./workspace-directory.js";
 import { configureGitProcessPolicy } from "../utils/run-git-command.js";
@@ -1583,6 +1584,16 @@ async function assemblePaseoDaemon({
     logger,
   });
 
+  const stopChatTitles = new ChatTitles({
+    agentManager,
+    agentStorage,
+    providerSnapshotManager,
+    workspaceGitService,
+    projectConfigStore,
+    readDaemonConfig: () => ({ metadataGeneration: daemonConfigStore.get().metadataGeneration }),
+    logger,
+  }).start();
+
   // Every daemon and session archive caller builds its WorkspaceArchive here, so plugin
   // `workspace.archive.before` checks apply to the app, CLI, MCP, schedules and auto-archive alike.
   const pluginWorkspaceArchiveCheck = createPluginWorkspaceArchiveCheck({
@@ -2587,6 +2598,7 @@ async function assemblePaseoDaemon({
       await tunnelManager.closeAll().catch(() => undefined);
       unsubscribeObservedUsage();
       unsubscribeRunningAgentInvalidation();
+      stopChatTitles();
       runningAgentCwdById.clear();
       await pluginRuntime.stopAllPlugins().catch(() => undefined);
       await agentProviderRuntime.shutdown().catch(() => undefined);
@@ -2626,6 +2638,7 @@ async function assemblePaseoDaemon({
       unsubscribePluginProviders();
       unsubscribeObservedUsage();
       unsubscribeRunningAgentInvalidation();
+      stopChatTitles();
       runningAgentCwdById.clear();
       unsubscribeServiceTunnelStatus();
       // Stop outside apps before agents close, so no tool call starts work mid-shutdown.

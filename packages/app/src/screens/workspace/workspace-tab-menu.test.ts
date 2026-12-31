@@ -55,6 +55,38 @@ describe("buildWorkspaceTabMenuEntries", () => {
     ]);
   });
 
+  it("offers title regeneration below rename only when the host supports it", () => {
+    const onRegenerateTitle = vi.fn();
+    const build = (regenerate?: (agentId: string) => void) =>
+      buildWorkspaceTabMenuEntries({
+        surface: "desktop",
+        tab: createAgentTab(),
+        index: 0,
+        tabCount: 1,
+        menuTestIDBase: "menu",
+        onCopyResumeCommand: vi.fn(),
+        onCopyAgentId: vi.fn(),
+        onCopyTerminalId: vi.fn(),
+        onReloadAgent: vi.fn(),
+        onRenameTab: vi.fn(),
+        onRegenerateTitle: regenerate,
+        onCloseTab: vi.fn(),
+        onCloseTabsBefore: vi.fn(),
+        onCloseTabsAfter: vi.fn(),
+        onCloseOtherTabs: vi.fn(),
+      });
+
+    expect(build().some((entry) => entry.key === "regenerate-title")).toBe(false);
+
+    const entries = build(onRegenerateTitle);
+    const index = entries.findIndex((entry) => entry.key === "regenerate-title");
+    expect(entries[index - 1]?.key).toBe("rename");
+    const entry = entries[index];
+    if (entry?.kind !== "item") throw new Error("expected a menu item");
+    entry.onSelect();
+    expect(onRegenerateTitle).toHaveBeenCalledWith("agent-123");
+  });
+
   it("uses stacked ordering labels for mobile menus", () => {
     const entries = buildWorkspaceTabMenuEntries({
       surface: "mobile",

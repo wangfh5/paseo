@@ -877,6 +877,7 @@ export const zhCN: TranslationResources = {
         copyTerminalId: "复制终端 ID",
         copyFilePath: "复制文件路径",
         rename: "重命名",
+        regenerateTitle: "重新生成标题",
         closeAbove: "关闭上方标签",
         closeBelow: "关闭下方标签",
         closeLeft: "关闭左侧标签",
@@ -923,6 +924,9 @@ export const zhCN: TranslationResources = {
         resumeCommandCopiedLabel: "恢复命令",
         resumeIdUnavailable: "恢复 ID 不可用",
         resumeCommandUnavailable: "恢复命令不可用",
+        regeneratingTitle: "正在重新生成标题...",
+        regeneratedTitle: "已重新生成标题",
+        failedToRegenerateTitle: "重新生成标题失败",
         reloadingAgent: "正在重新加载智能体...",
         reloadedAgent: "已重新加载智能体",
         reloadedAgentHistoryDiverged:
