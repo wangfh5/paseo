@@ -21,6 +21,13 @@ const THEME_COLORS: Record<keyof PluginTheme["colors"], true> = {
   statusSuccess: true,
   statusWarning: true,
   statusDanger: true,
+  surfaceSidebar: true,
+  surfaceSidebarHover: true,
+  treeGuide: true,
+  foregroundExtraMuted: true,
+  borderAccent: true,
+  borderFocus: true,
+  interactionHighlight: true,
 };
 const THEME_COLOR_NAMES: ReadonlySet<string> = new Set(Object.keys(THEME_COLORS));
 
