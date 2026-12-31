@@ -1753,10 +1753,11 @@ export class AgentManager {
     | undefined;
   private acceptingAgentRegistrations = true;
 
-  private readonly suggestionsEnabled: () => boolean;
+  private readonly readSuggestionsEnabled: AgentManagerOptions["promptSuggestionsEnabled"];
+  private readonly suggestionsEnabled = () => this.readSuggestionsEnabled?.() ?? true;
   private readonly generateSuggestion: AgentManagerOptions["generatePromptSuggestion"];
   constructor(options: AgentManagerOptions) {
-    this.suggestionsEnabled = options.promptSuggestionsEnabled ?? (() => true);
+    this.readSuggestionsEnabled = options.promptSuggestionsEnabled;
     this.generateSuggestion = options.generatePromptSuggestion;
     this.pluginLifecycle = options.pluginLifecycle;
     this.pluginSessions = options.pluginSessions;
@@ -8542,6 +8543,12 @@ export class AgentManager {
       },
       "agent.manager.dequeue",
     );
+    if (event.type === "prompt_suggestion") {
+      // Live only: a suggestion that lands after the next turn started is stale.
+      if (current.lifecycle === "idle" && this.suggestionsEnabled())
+        this.dispatchStream(current.id, event);
+      return;
+    }
     await this.dispatchSessionEvent(current, event, delivery);
   }
 
@@ -8628,12 +8635,6 @@ export class AgentManager {
     }
     if (event.type === "command_finished") {
       this.refreshWorkspaceAfterCommand(agent.id, event.command);
-      return;
-    }
-    if (event.type === "prompt_suggestion") {
-      // Live only: a suggestion that lands after the next turn started is stale.
-      if (agent.lifecycle === "idle" && this.suggestionsEnabled())
-        this.dispatchStream(agent.id, event);
       return;
     }
     if (event.type === "background_work") {
