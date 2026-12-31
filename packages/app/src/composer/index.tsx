@@ -30,6 +30,7 @@ import {
   useStagedProviderSwitch,
   useStagedProviderSwitchStore,
 } from "@/composer/provider-switch";
+import { dismissPromptSuggestion, usePromptSuggestion } from "@/composer/prompt-suggestion";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { normalizeAgentSnapshot } from "@/utils/agent-snapshots";
 import { resolveProviderLabel } from "@/utils/provider-definitions";
@@ -1561,6 +1562,7 @@ function ComposerContentImpl({
 
   const submitMessage = useCallback(
     async (text: string, submitAttachments: ComposerAttachment[]) => {
+      dismissPromptSuggestion(serverId, agentIdRef.current);
       onMessageSent?.();
       if (onSubmitMessageRef.current) {
         await onSubmitMessageRef.current({ text, attachments: submitAttachments, cwd });
@@ -1576,7 +1578,7 @@ function ComposerContentImpl({
         appSettings.sendBehavior === "steer" ? "steer" : "interrupt",
       );
     },
-    [appSettings.sendBehavior, cwd, onMessageSent, t],
+    [appSettings.sendBehavior, cwd, onMessageSent, serverId, t],
   );
 
   // Send, Queue and Stop read these, so they move in the same commit as the composer's agent.
@@ -1669,6 +1671,19 @@ function ComposerContentImpl({
     (state) => selectAgentTurnPresentation(state.sessions[serverId], agentId).isCancelling,
   );
   const isAgentRunning = hasActiveTurn;
+  // Ghost text in the empty desktop composer of an idle agent; native shows nothing.
+  const promptSuggestion = usePromptSuggestion(serverId, agentId);
+  const visiblePromptSuggestion =
+    isWeb && inputMode === "chat" && !isAgentRunning && selectedAttachments.length === 0
+      ? promptSuggestion
+      : null;
+  const handleChangeText = useCallback(
+    (text: string) => {
+      if (text) dismissPromptSuggestion(serverId, agentId);
+      setUserInput(text);
+    },
+    [agentId, serverId, setUserInput],
+  );
   // Queueing behind a permission prompt would strand the message: the turn is
   // parked until the request is answered.
   const hasPendingPermission = useSessionStore((state) => {
@@ -2049,6 +2064,22 @@ function ComposerContentImpl({
   const handleCommandKeyPress = useCallback(
     (event: ComposerKeyPressEvent) => {
       if (autocompleteRef.current?.onKeyPress(event)) return true;
+      if (visiblePromptSuggestion && event.input.text === "" && !event.hasModifier) {
+        // Tab fills the draft without sending; Esc dismisses.
+        if (event.key === "Tab") {
+          event.preventDefault();
+          dismissPromptSuggestion(serverId, agentId);
+          replaceUserInput(visiblePromptSuggestion, {
+            start: visiblePromptSuggestion.length,
+            end: visiblePromptSuggestion.length,
+          });
+          return true;
+        }
+        if (event.key === "Escape") {
+          dismissPromptSuggestion(serverId, agentId);
+          return true;
+        }
+      }
       const recalledText = recall.handleKeyPress(event, () =>
         selectAgentSentMessages(useSessionStore.getState().sessions[serverId], agentId),
       );
@@ -2058,7 +2089,7 @@ function ComposerContentImpl({
       replaceUserInput(recalledText, undefined, { undoable: true });
       return true;
     },
-    [agentId, recall, replaceUserInput, serverId],
+    [agentId, recall, replaceUserInput, serverId, visiblePromptSuggestion],
   );
 
   const cancelButtonStyle = useCallback(
@@ -2076,7 +2107,7 @@ function ComposerContentImpl({
 
   const stableHandleCancelAgent = useStableEvent(handleCancelAgent);
   const stableHandleToggleRealtimeVoice = useStableEvent(handleToggleRealtimeVoice);
-  const stableOnChangeText = useStableEvent(setUserInput);
+  const stableOnChangeText = useStableEvent(handleChangeText);
   const stableHandleSubmit = useStableEvent(handleSubmit);
   const stableHandleQueue = useStableEvent(handleQueue);
   const stableHandleCommandKeyPress = useStableEvent(handleCommandKeyPress);
@@ -2516,7 +2547,7 @@ function ComposerContentImpl({
         onPasteImages={mode.showAttachments ? stableHandleNativePasteImages : undefined}
         client={client}
         isReadyForDictation={isDictationReady}
-        placeholder={messagePlaceholder}
+        placeholder={visiblePromptSuggestion ?? messagePlaceholder}
         autoFocus={messageInputAutoFocus}
         autoFocusKey={messageInputAutoFocus ? `${targetKey}:${autoFocusKey ?? ""}` : undefined}
         disabled={isSubmitLoading}
