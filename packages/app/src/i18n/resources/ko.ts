@@ -878,6 +878,7 @@ export const ko: TranslationResources = {
         copyTerminalId: "터미널 ID 복사",
         copyFilePath: "파일 경로 복사",
         rename: "이름 변경",
+        regenerateTitle: "제목 다시 생성",
         closeAbove: "위쪽 탭 닫기",
         closeBelow: "아래쪽 탭 닫기",
         closeLeft: "왼쪽 탭 닫기",
@@ -925,6 +926,9 @@ export const ko: TranslationResources = {
         resumeCommandCopiedLabel: "재개 명령",
         resumeIdUnavailable: "재개 ID를 사용할 수 없습니다",
         resumeCommandUnavailable: "재개 명령을 사용할 수 없습니다",
+        regeneratingTitle: "제목을 다시 생성하는 중...",
+        regeneratedTitle: "제목을 다시 생성했습니다",
+        failedToRegenerateTitle: "제목을 다시 생성하지 못했습니다",
         reloadingAgent: "에이전트 다시 로드 중...",
         reloadedAgent: "에이전트를 다시 로드했습니다",
         reloadedAgentHistoryDiverged:

@@ -3799,6 +3799,8 @@ export class VoiceAssistantWebSocketServer {
         workspaceTerminals: true,
         // COMPAT(rewind): added in v0.1.X, drop the gate when floor >= v0.1.X.
         rewind: true,
+        // COMPAT(chatTitleGeneration): fork-only, added on 0.23.2; official hosts omit it.
+        chatTitleGeneration: true,
         // COMPAT(timelineRewindOperations): added in v0.18.0, remove gate after 2027-05-25.
         timelineRewindOperations: true,
         // COMPAT(providerSwitching): added in v0.18.0, remove gate after 2027-05-25.

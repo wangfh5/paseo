@@ -887,6 +887,7 @@ export const ru: TranslationResources = {
         copyTerminalId: "Скопировать идентификатор терминала",
         copyFilePath: "Скопировать путь к файлу",
         rename: "Переименовать",
+        regenerateTitle: "Создать заголовок заново",
         closeAbove: "Закрыть вкладки выше",
         closeBelow: "Закрыть вкладки ниже",
         closeLeft: "Закрыть вкладки слева",
@@ -933,6 +934,9 @@ export const ru: TranslationResources = {
         resumeCommandCopiedLabel: "команда продолжения",
         resumeIdUnavailable: "ID возобновления недоступен",
         resumeCommandUnavailable: "Команда возобновления недоступна",
+        regeneratingTitle: "Создание нового заголовка...",
+        regeneratedTitle: "Заголовок создан заново",
+        failedToRegenerateTitle: "Не удалось создать новый заголовок",
         reloadingAgent: "Перезагрузка агента...",
         reloadedAgent: "Агент перезагружен",
         reloadedAgentHistoryDiverged:

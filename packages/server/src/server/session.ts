@@ -365,6 +365,7 @@ import {
   type CreatePaseoWorktreeResult,
 } from "./paseo-worktree-service.js";
 import { WorkspaceAutoName } from "./workspace-auto-name.js";
+import { ChatTitles } from "./agent/chat-title.js";
 import {
   createPaseoWorktreeWorkflow as createWorktreeWorkflow,
   type CreatePaseoWorktreeWorkflowResult,
@@ -1048,6 +1049,7 @@ export class Session {
   private readonly workspaceGitService: WorkspaceGitService;
   private readonly workspaceRuntimeStore: WorkspaceRuntimeStore;
   private readonly workspaceAutoName: WorkspaceAutoName;
+  private readonly chatTitles: ChatTitles;
   private readonly gitMutation: GitMutationService;
   private readonly workspaceProvisioning: WorkspaceProvisioningService;
   private readonly workspaceRecovery: WorkspaceRecoveryService;
@@ -1312,6 +1314,15 @@ export class Session {
       },
     });
     this.workspaceAutoName = workspaceAutoName;
+    this.chatTitles = new ChatTitles({
+      agentManager,
+      agentStorage,
+      providerSnapshotManager,
+      workspaceGitService,
+      projectConfigStore: this.projectConfigStore,
+      readDaemonConfig: () => this.readStructuredGenerationDaemonConfig(),
+      logger: this.sessionLogger,
+    });
     this.workspaceProvisioning = createWorkspaceProvisioningService({
       getArchivingAt: (id) => this.workspaceArchiveOperations.getArchivingAt(id),
       paseoHome: this.paseoHome,
@@ -3666,6 +3677,8 @@ export class Session {
     switch (msg.type) {
       case "agent.metadata.update.request":
         return this.handleAgentMetadataUpdateRequest(msg);
+      case "agent.title.regenerate.request":
+        return this.handleAgentTitleRegenerateRequest(msg);
       case "workspace.metadata.update.request":
         return this.handleWorkspaceMetadataUpdateRequest(msg);
       default:
@@ -5603,6 +5616,24 @@ export class Session {
         },
       });
     }
+  }
+
+  private async handleAgentTitleRegenerateRequest(
+    request: Extract<SessionInboundMessage, { type: "agent.title.regenerate.request" }>,
+  ): Promise<void> {
+    const { agentId, requestId } = request;
+    let error: string | null = null;
+    try {
+      await this.loadAgentHistoryPayload(agentId);
+      await this.chatTitles.regenerate(agentId);
+    } catch (err) {
+      this.sessionLogger.error({ err, agentId, requestId }, "Failed to regenerate chat title");
+      error = getErrorMessageOr(err, "Failed to regenerate title");
+    }
+    this.emit({
+      type: "agent.title.regenerate.response",
+      payload: { requestId, agentId, accepted: error === null, error },
+    });
   }
 
   private async handleAgentMetadataUpdateRequest(

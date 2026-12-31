@@ -1386,6 +1386,12 @@ export const AgentMetadataUpdateRequestSchema = z.object({
   requestId: z.string(),
 });
 
+export const AgentTitleRegenerateRequestSchema = z.object({
+  type: z.literal("agent.title.regenerate.request"),
+  agentId: z.string(),
+  requestId: z.string(),
+});
+
 export const WorkspaceMetadataUpdateRequestSchema = z.object({
   type: z.literal("workspace.metadata.update.request"),
   workspaceId: z.string(),
@@ -2850,6 +2856,16 @@ export const AgentMetadataUpdateResponseSchema = z.object({
     agentId: z.string(),
     accepted: z.boolean(),
     metadata: EntityMetadataSchema.nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
+export const AgentTitleRegenerateResponseSchema = z.object({
+  type: z.literal("agent.title.regenerate.response"),
+  payload: z.object({
+    requestId: z.string(),
+    agentId: z.string(),
+    accepted: z.boolean(),
     error: z.string().nullable(),
   }),
 });
@@ -4396,6 +4412,7 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   ProjectRemoveRequestSchema,
   WorkspaceTitleSetRequestSchema,
   AgentMetadataUpdateRequestSchema,
+  AgentTitleRegenerateRequestSchema,
   WorkspaceMetadataUpdateRequestSchema,
   WorkspacePinSetRequestSchema,
   WorkspaceBaseBranchSetRequestSchema,
@@ -5076,6 +5093,8 @@ export const ServerInfoStatusPayloadSchema = z
         ownedSubscriptions: z.boolean().optional(),
         providerOptionControls: z.boolean().optional(),
         entityMetadata: z.boolean().optional(),
+        // COMPAT(chatTitleGeneration): fork-only, added on 0.23.2; official hosts omit it.
+        chatTitleGeneration: z.boolean().optional(),
         diffSubscription: z.boolean().optional(),
         binaryChunkingV1: z.boolean().optional(),
         // COMPAT(frameCodecs): added in v0.20.0, keep optional while older daemons omit frame codecs.
@@ -9229,6 +9248,7 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   ProjectRemoveResponseSchema,
   WorkspaceTitleSetResponseSchema,
   AgentMetadataUpdateResponseSchema,
+  AgentTitleRegenerateResponseSchema,
   WorkspaceMetadataUpdateResponseSchema,
   WorkspacePinSetResponseSchema,
   WorkspaceBaseBranchSetResponseSchema,
